@@ -66,6 +66,7 @@ const state = {
     layanan: [],
     orderan: [],
     search: '',
+    statusFilter: '',
     loaded: false
 };
 
@@ -189,7 +190,7 @@ function renderLayanan() {
 
 const orderCode = (o) => '#' + String(o.id_orderan ?? '');
 
-function filteredOrders() {
+function searchFilteredOrders() {
     const q = state.search.trim().toLowerCase();
     const list = [...state.orderan].sort((a, b) => new Date(b.waktu_masuk) - new Date(a.waktu_masuk) || (b.id_orderan - a.id_orderan));
     if (!q) return list;
@@ -200,7 +201,14 @@ function filteredOrders() {
     );
 }
 
+function filteredOrders() {
+    const searched = searchFilteredOrders();
+    if (!state.statusFilter) return searched;
+    return searched.filter((o) => normalizeStatus(o.status) === state.statusFilter);
+}
+
 function renderOrderan() {
+    const searched = searchFilteredOrders();
     const orders = filteredOrders();
     if (els.orderanCount) {
         els.orderanCount.textContent = orders.length + ' pesanan';
@@ -208,21 +216,32 @@ function renderOrderan() {
     }
     if (els.orderanSummary) {
         const counts = { diterima: 0, diproses: 0, selesai: 0 };
-        orders.forEach((o) => {
+        searched.forEach((o) => {
             const st = normalizeStatus(o.status).toLowerCase();
             if (Object.prototype.hasOwnProperty.call(counts, st)) counts[st] += 1;
         });
         els.orderanSummary.classList.remove('skeleton');
+        els.orderanSummary.classList.toggle('has-filter', Boolean(state.statusFilter));
         els.orderanSummary.hidden = false;
         Object.keys(counts).forEach((key) => {
             const slot = els.orderanSummary.querySelector('[data-summary-count="' + key + '"]');
             if (slot) slot.textContent = String(counts[key]);
         });
+        els.orderanSummary.querySelectorAll('button[data-status-filter]').forEach((btn) => {
+            const selected = state.statusFilter === btn.dataset.statusFilter;
+            btn.classList.toggle('is-selected', selected);
+            btn.setAttribute('aria-pressed', selected ? 'true' : 'false');
+        });
     }
     if (!orders.length) {
-        els.orderan.innerHTML = state.search
-            ? stateBoxHtml('state-search', 'search-x', 'Pesanan tidak ditemukan', 'Tidak ada pesanan dengan nama atau kode "' + state.search.trim() + '". Coba kata kunci lain.', 'status')
-            : stateBoxHtml('state-empty', 'clipboard-list', 'Belum ada pesanan', 'Pesanan yang sudah masuk akan muncul di sini.', 'status');
+        if (state.statusFilter) {
+            const extra = state.search.trim() ? ' untuk "' + state.search.trim() + '"' : '';
+            els.orderan.innerHTML = stateBoxHtml('state-search', 'search-x', 'Tidak ada pesanan ' + state.statusFilter, 'Belum ada pesanan berstatus "' + state.statusFilter + '"' + extra + '. Klik lagi tombol "' + state.statusFilter + '" untuk melihat semua status.', 'status');
+        } else {
+            els.orderan.innerHTML = state.search
+                ? stateBoxHtml('state-search', 'search-x', 'Pesanan tidak ditemukan', 'Tidak ada pesanan dengan nama atau kode "' + state.search.trim() + '". Coba kata kunci lain.', 'status')
+                : stateBoxHtml('state-empty', 'clipboard-list', 'Belum ada pesanan', 'Pesanan yang sudah masuk akan muncul di sini.', 'status');
+        }
         syncOrderScroll();
         return;
     }
@@ -481,6 +500,18 @@ if (cached) {
     applyData(cached);
 } else {
     showSkeletons();
+}
+
+if (els.orderanSummary) {
+    els.orderanSummary.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-status-filter]');
+        if (!btn || !state.loaded) return;
+        const picked = btn.dataset.statusFilter;
+        state.statusFilter = state.statusFilter === picked ? '' : picked;
+        els.orderan.scrollTop = 0;
+        renderOrderan();
+        refreshIcons();
+    });
 }
 
 if (els.search) {

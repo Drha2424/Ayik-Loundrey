@@ -125,10 +125,10 @@
                     <input type="search" id="order-search" placeholder="Cari nama pelanggan / kode order" autocomplete="off" enterkeyhint="search">
                 </div>
             </div>
-            <div class="order-summary skeleton" id="orderan-summary" aria-label="Ringkasan status pesanan">
-                <span class="sum-pill sum-diterima"><i data-lucide="inbox" aria-hidden="true"></i> Diterima <b data-summary-count="diterima"><span class="sk sk-pill" style="width:16px;height:12px"></span></b></span>
-                <span class="sum-pill sum-diproses"><i data-lucide="loader" aria-hidden="true"></i> Diproses <b data-summary-count="diproses"><span class="sk sk-pill" style="width:16px;height:12px"></span></b></span>
-                <span class="sum-pill sum-selesai"><i data-lucide="check-circle" aria-hidden="true"></i> Selesai <b data-summary-count="selesai"><span class="sk sk-pill" style="width:16px;height:12px"></span></b></span>
+            <div class="order-summary skeleton" id="orderan-summary" role="group" aria-label="Filter status pesanan">
+                <button type="button" class="sum-pill sum-diterima" data-status-filter="Diterima" aria-pressed="false"><i data-lucide="inbox" aria-hidden="true"></i> Diterima <b data-summary-count="diterima"><span class="sk sk-pill" style="width:16px;height:12px"></span></b></button>
+                <button type="button" class="sum-pill sum-diproses" data-status-filter="Diproses" aria-pressed="false"><i data-lucide="loader" aria-hidden="true"></i> Diproses <b data-summary-count="diproses"><span class="sk sk-pill" style="width:16px;height:12px"></span></b></button>
+                <button type="button" class="sum-pill sum-selesai" data-status-filter="Selesai" aria-pressed="false"><i data-lucide="check-circle" aria-hidden="true"></i> Selesai <b data-summary-count="selesai"><span class="sk sk-pill" style="width:16px;height:12px"></span></b></button>
             </div>
             <div class="order-scroll-shell is-short">
                 <div class="order-list order-list-scroll skeleton" id="orderan-container" tabindex="0" role="region" aria-busy="true" aria-label="Daftar pesanan, gulir untuk melihat lainnya">
