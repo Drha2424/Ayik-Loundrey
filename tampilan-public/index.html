@@ -3,68 +3,110 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Ayik Loundrey - Bersih, Cepat, Tanpa Ribet</title>
+    <title>Ayik Loundrey - Cepat, Wangi, Tepat Waktu</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="style.css">
     <link rel="stylesheet" href="skeleton.css">
     <link rel="stylesheet" href="desktop-public.css">
-    <script src="https://unpkg.com/lucide@1.96.0"></script>
+    <script src="https://unpkg.com/lucide@1.96.0" defer></script>
 </head>
 <body>
+    <div class="desktop-canvas">
+    <div class="desktop-app-frame">
+
+    <header class="desktop-topbar">
+        <div class="topbar-brand">
+            <span class="brand-mark" aria-hidden="true"><i data-lucide="washing-machine"></i></span>
+            <span class="brand-name">Ayik Loundrey</span>
+            <span class="brand-tag"><i data-lucide="map-pin" aria-hidden="true"></i> Kuta, Bali</span>
+        </div>
+        <div class="topbar-actions">
+            <span class="topbar-status"><span class="status-dot" aria-hidden="true"></span> Buka Setiap Hari · 10.00–18.00 WITA</span>
+            <a class="topbar-maps" href="https://maps.app.goo.gl/HKPzotVNt8ievv816" target="_blank" rel="noopener noreferrer">
+                <i data-lucide="map" aria-hidden="true"></i> Buka Google Maps<span class="sr-only"> (dibuka di tab baru)</span>
+            </a>
+        </div>
+    </header>
+
     <div class="app-wrapper public-shell">
         <div class="public-col-left">
-        <!-- Header -->
+        <!-- Header (mobile/tablet) -->
         <header class="header">
-            <div class="logo">
-                Ayik Loundrey
-            </div>
+            <div class="logo">Ayik Loundrey</div>
         </header>
 
         <!-- Hero Section -->
         <div class="hero-card">
             <div class="circle-1"></div>
             <div class="circle-2"></div>
-            <h1>Bersih, Cepat,<br>Tanpa Ribet.</h1>
-            <p>Cepat • Wangi • Tepat Waktu</p>
+            <div class="hero-copy">
+                <h1>Bersih, Cepat, <br>Tanpa Ribet.</h1>
+                <p>Cepat • Wangi • Tepat Waktu</p>
+                <p class="hero-sub">Layanan cuci &amp; setrika rapi di Kuta, Bali — pantau status pesanan secara otomatis.</p>
+            </div>
+            <ul class="hero-pills" aria-label="Keunggulan">
+                <li><i data-lucide="zap" aria-hidden="true"></i> Cepat</li>
+                <li><i data-lucide="sparkles" aria-hidden="true"></i> Wangi</li>
+                <li><i data-lucide="clock-check" aria-hidden="true"></i> Tepat Waktu</li>
+            </ul>
             <button class="btn-white" id="btn-lihat-pesanan" type="button">
                 Lihat Pesanan <i data-lucide="chevron-right" style="width: 16px; height: 16px;"></i>
             </button>
         </div>
 
-        <!-- Error banner -->
         <div id="error-banner" class="error-banner" role="alert" hidden style="margin-top: 1rem;"></div>
 
         <!-- Paket Laundry Section -->
-        <section class="section">
+        <section class="section section-paket">
             <div class="section-header">
                 <h2 class="section-title">
                     <i data-lucide="package" style="color: var(--primary);"></i> Paket Laundry
                 </h2>
+                <span class="section-note">Pilih sesuai kebutuhan waktu</span>
             </div>
-            <p class="sr-only" role="status">Memuat data paket…</p>
-            <div class="scroll-container skeleton" id="paket-container" aria-busy="true">
-                <div class="paket-card sk-card" aria-hidden="true"><div class="icon-wrapper"><span class="sk sk-circle sk-paket-icon"></span></div><span class="sk sk-paket-name"></span><span class="sk sk-pill sk-paket-duration"></span></div>
-                <div class="paket-card sk-card" aria-hidden="true"><div class="icon-wrapper"><span class="sk sk-circle sk-paket-icon"></span></div><span class="sk sk-paket-name"></span><span class="sk sk-pill sk-paket-duration"></span></div>
-                <div class="paket-card sk-card" aria-hidden="true"><div class="icon-wrapper"><span class="sk sk-circle sk-paket-icon"></span></div><span class="sk sk-paket-name"></span><span class="sk sk-pill sk-paket-duration"></span></div>
+            <div class="scroll-container skeleton" id="paket-container" aria-busy="true" aria-label="Memuat paket laundry">
+                <div class="paket-card sk-card" aria-hidden="true">
+                    <div class="icon-wrapper"><span class="sk sk-circle sk-paket-icon"></span></div>
+                    <span class="sk sk-paket-name"></span>
+                    <span class="sk sk-pill sk-paket-duration"></span>
+                </div>
+                <div class="paket-card sk-card" aria-hidden="true">
+                    <div class="icon-wrapper"><span class="sk sk-circle sk-paket-icon"></span></div>
+                    <span class="sk sk-paket-name"></span>
+                    <span class="sk sk-pill sk-paket-duration"></span>
+                </div>
+                <div class="paket-card sk-card" aria-hidden="true">
+                    <div class="icon-wrapper"><span class="sk sk-circle sk-paket-icon"></span></div>
+                    <span class="sk sk-paket-name"></span>
+                    <span class="sk sk-pill sk-paket-duration"></span>
+                </div>
             </div>
         </section>
 
         <!-- Layanan Section -->
-        <section class="section">
+        <section class="section section-layanan">
             <div class="section-header">
                 <h2 class="section-title">
                     <i data-lucide="shopping-basket" style="color: var(--primary);"></i> Layanan
                 </h2>
+                <span class="section-note">Harga transparan</span>
             </div>
-            <p class="sr-only" role="status">Memuat data layanan…</p>
-            <div class="layanan-list skeleton" id="layanan-container" aria-busy="true">
-                <div class="layanan-card sk-card" aria-hidden="true"><div class="layanan-icon-wrapper"><span class="sk sk-layanan-icon"></span></div><div class="layanan-info" style="width:100%"><span class="sk sk-layanan-name"></span><span class="sk sk-layanan-price"></span></div></div>
-                <div class="layanan-card sk-card" aria-hidden="true"><div class="layanan-icon-wrapper"><span class="sk sk-layanan-icon"></span></div><div class="layanan-info" style="width:100%"><span class="sk sk-layanan-name"></span><span class="sk sk-layanan-price"></span></div></div>
-                <div class="layanan-card sk-card" aria-hidden="true"><div class="layanan-icon-wrapper"><span class="sk sk-layanan-icon"></span></div><div class="layanan-info" style="width:100%"><span class="sk sk-layanan-name"></span><span class="sk sk-layanan-price"></span></div></div>
+            <div class="layanan-list skeleton" id="layanan-container" aria-busy="true" aria-label="Memuat daftar layanan">
+                <div class="layanan-card sk-card" aria-hidden="true">
+                    <div class="layanan-icon-wrapper"><span class="sk sk-layanan-icon"></span></div>
+                    <div class="layanan-info" style="width:100%"><span class="sk sk-layanan-name"></span><span class="sk sk-layanan-price"></span></div>
+                </div>
+                <div class="layanan-card sk-card" aria-hidden="true">
+                    <div class="layanan-icon-wrapper"><span class="sk sk-layanan-icon"></span></div>
+                    <div class="layanan-info" style="width:100%"><span class="sk sk-layanan-name"></span><span class="sk sk-layanan-price"></span></div>
+                </div>
+                <div class="layanan-card sk-card" aria-hidden="true">
+                    <div class="layanan-icon-wrapper"><span class="sk sk-layanan-icon"></span></div>
+                    <div class="layanan-info" style="width:100%"><span class="sk sk-layanan-name"></span><span class="sk sk-layanan-price"></span></div>
+                </div>
             </div>
         </section>
-
         </div>
 
         <div class="public-col-right">
@@ -83,31 +125,47 @@
                     <input type="search" id="order-search" placeholder="Cari nama pelanggan / kode order" autocomplete="off" enterkeyhint="search">
                 </div>
             </div>
-            <p class="sr-only" role="status" id="orderan-loading-status">Memuat data pesanan…</p>
+            <div class="order-summary skeleton" id="orderan-summary" aria-label="Ringkasan status pesanan">
+                <span class="sum-pill sum-diterima"><i data-lucide="inbox" aria-hidden="true"></i> Diterima <b data-summary-count="diterima"><span class="sk sk-pill" style="width:16px;height:12px"></span></b></span>
+                <span class="sum-pill sum-diproses"><i data-lucide="loader" aria-hidden="true"></i> Diproses <b data-summary-count="diproses"><span class="sk sk-pill" style="width:16px;height:12px"></span></b></span>
+                <span class="sum-pill sum-selesai"><i data-lucide="check-circle" aria-hidden="true"></i> Selesai <b data-summary-count="selesai"><span class="sk sk-pill" style="width:16px;height:12px"></span></b></span>
+            </div>
             <div class="order-scroll-shell is-short">
-                <div class="order-list skeleton" id="orderan-container" aria-busy="true" tabindex="0" role="region" aria-label="Daftar pesanan, gulir untuk melihat lainnya">
-                    <div class="order-card sk-card" aria-hidden="true"><span class="sk sk-circle sk-order-icon"></span><div class="order-content"><span class="sk sk-order-status"></span><span class="sk sk-order-name"></span><span class="sk sk-order-detail"></span><span class="sk sk-order-date"></span></div><span class="sk sk-order-price"></span></div>
-                    <div class="order-card sk-card" aria-hidden="true"><span class="sk sk-circle sk-order-icon"></span><div class="order-content"><span class="sk sk-order-status"></span><span class="sk sk-order-name"></span><span class="sk sk-order-detail"></span><span class="sk sk-order-date"></span></div><span class="sk sk-order-price"></span></div>
-                    <div class="order-card sk-card" aria-hidden="true"><span class="sk sk-circle sk-order-icon"></span><div class="order-content"><span class="sk sk-order-status"></span><span class="sk sk-order-name"></span><span class="sk sk-order-detail"></span><span class="sk sk-order-date"></span></div><span class="sk sk-order-price"></span></div>
-                    <div class="order-card sk-card" aria-hidden="true"><span class="sk sk-circle sk-order-icon"></span><div class="order-content"><span class="sk sk-order-status"></span><span class="sk sk-order-name"></span><span class="sk sk-order-detail"></span><span class="sk sk-order-date"></span></div><span class="sk sk-order-price"></span></div>
+                <div class="order-list order-list-scroll skeleton" id="orderan-container" tabindex="0" role="region" aria-busy="true" aria-label="Daftar pesanan, gulir untuk melihat lainnya">
+                    <div class="order-card sk-card" aria-hidden="true">
+                        <span class="sk sk-circle sk-order-icon"></span>
+                        <div class="order-content"><span class="sk sk-order-status"></span><span class="sk sk-order-name"></span><span class="sk sk-order-detail"></span><span class="sk sk-order-date"></span></div>
+                        <span class="sk sk-order-price"></span>
+                    </div>
+                    <div class="order-card sk-card" aria-hidden="true">
+                        <span class="sk sk-circle sk-order-icon"></span>
+                        <div class="order-content"><span class="sk sk-order-status"></span><span class="sk sk-order-name"></span><span class="sk sk-order-detail"></span><span class="sk sk-order-date"></span></div>
+                        <span class="sk sk-order-price"></span>
+                    </div>
+                    <div class="order-card sk-card" aria-hidden="true">
+                        <span class="sk sk-circle sk-order-icon"></span>
+                        <div class="order-content"><span class="sk sk-order-status"></span><span class="sk sk-order-name"></span><span class="sk sk-order-detail"></span><span class="sk sk-order-date"></span></div>
+                        <span class="sk sk-order-price"></span>
+                    </div>
+                    <div class="order-card sk-card" aria-hidden="true">
+                        <span class="sk sk-circle sk-order-icon"></span>
+                        <div class="order-content"><span class="sk sk-order-status"></span><span class="sk sk-order-name"></span><span class="sk sk-order-detail"></span><span class="sk sk-order-date"></span></div>
+                        <span class="sk sk-order-price"></span>
+                    </div>
                 </div>
                 <div class="order-scrollbar" aria-hidden="true"><div class="order-scrollbar-thumb"></div></div>
             </div>
             <p class="order-scroll-hint" id="orderan-hint" hidden></p>
         </section>
-
         </div>
 
         <div class="public-col-left-bottom">
         <!-- Location Card -->
         <div class="map-card">
-            <!-- Simplified Map Background (Icon) -->
             <i data-lucide="map" class="map-bg" style="color: #bae6fd; width: 120px; height: 120px;"></i>
-
             <div class="map-info">
                 <h4><i data-lucide="map-pin" style="width:16px;height:16px" fill="currentColor" color="white"></i> Lokasi Ayik Loundrey</h4>
                 <p>Jl. Tegal Wangi No.43, Kuta, Kec. Kuta, Kabupaten Badung, Bali 80361</p>
-
                 <h4><i data-lucide="clock" style="width:16px;height:16px"></i> Jam Operasional</h4>
                 <p>10.00 - 18.00 WITA (Setiap Hari)</p>
             </div>
@@ -122,6 +180,11 @@
         </div>
     </div>
 
-    <script src="app.js"></script>
+    <footer class="desktop-footer">&copy; 2026 Ayik Loundrey. Hak cipta dilindungi.</footer>
+
+    </div>
+    </div>
+
+    <script src="app.js" defer></script>
 </body>
 </html>
