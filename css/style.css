@@ -437,3 +437,31 @@ tbody tr:hover {
   #paket-table td:nth-child(4)::before { content: "Biaya Tambahan"; }
   #paket-table td:nth-child(5)::before { content: "Aksi"; }
 }
+
+/* Dropdown admin (tema gelap): daftar <option> yang terbuka tetap gelap dengan teks terang */
+select {
+  color-scheme: dark;
+}
+
+select,
+.toolbar select,
+.input-group select {
+  color-scheme: dark;
+  color: var(--text-main);
+}
+
+select option,
+select optgroup {
+  background-color: #1e293b;
+  color: #f8fafc;
+}
+
+select option:checked,
+select option:hover {
+  background-color: #334155;
+  color: #ffffff;
+}
+
+select:disabled {
+  color: var(--text-muted);
+}

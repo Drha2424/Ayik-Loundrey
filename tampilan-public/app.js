@@ -18,17 +18,17 @@ const refreshIcons = () => {
 
 const formatRupiah = (value) => 'Rp ' + (Number(value) || 0).toLocaleString('id-ID');
 
-const normalizeStatus = (status) => (status === 'Siap_Diambil' ? 'Siap Diambil' : String(status ?? ''));
+// 3 tahap status: Diterima, Diproses, Selesai. Status lama (Dicuci/Disetrika/Siap Diambil) -> Diproses.
+const LEGACY_IN_PROGRESS = ['Dicuci', 'Disetrika', 'Siap Diambil', 'Siap_Diambil', 'SiapDiambil'];
+const normalizeStatus = (status) => {
+    const s = String(status ?? '');
+    return LEGACY_IN_PROGRESS.includes(s) ? 'Diproses' : s;
+};
 
-// Pemetaan status sesuai DESIGN_SPEC §5 (data lama 'Diproses' punya badge sendiri)
 const STATUS_UI = {
     'Diterima': { cls: 'status-diterima', label: 'Diterima', icon: 'inbox' },
-    'Dicuci': { cls: 'status-dicuci', label: 'Dicuci', icon: 'droplets' },
-    'Disetrika': { cls: 'status-disetrika', label: 'Disetrika', icon: 'shirt' },
-    'Siap Diambil': { cls: 'status-siap', label: 'Siap Diambil', icon: 'package-check' },
-    'SiapDiambil': { cls: 'status-siap', label: 'Siap Diambil', icon: 'package-check' },
-    'Selesai': { cls: 'status-selesai', label: 'Selesai', icon: 'check-circle' },
-    'Diproses': { cls: 'status-diproses', label: 'Diproses', icon: 'loader' }
+    'Diproses': { cls: 'status-diproses', label: 'Diproses', icon: 'loader' },
+    'Selesai': { cls: 'status-selesai', label: 'Selesai', icon: 'check-circle' }
 };
 
 const statusMeta = (status) => {
@@ -224,7 +224,7 @@ function renderOrderan() {
                 '<div class="order-detail"><span class="order-code">' + escapeHtml(orderCode(o)) + '</span> • ' + escapeHtml(o.berat_laundry) + ' ' + unit + ' • ' + escapeHtml(layananNama) + '</div>' +
                 '<div class="order-date"><i data-lucide="calendar" style="width:12px;height:12px"></i> ' + escapeHtml(date) + '</div>' +
             '</div>' +
-            '<div class="order-price">' + escapeHtml(formatRupiah(o.total_harga)) + ' <i data-lucide="chevron-right" style="color:var(--text-muted); width:16px"></i></div>' +
+            '<div class="order-price">' + escapeHtml(formatRupiah(o.total_harga)) + '</div>' +
         '</article>';
     }).join('');
     syncOrderScroll();
@@ -285,7 +285,14 @@ function applyData(data) {
     state.layanan = Array.isArray(data.layanan) ? data.layanan : [];
     state.orderan = Array.isArray(data.orderan) ? data.orderan : [];
     state.loaded = true;
+    // Pertahankan posisi scroll daftar orderan & isi kotak pencarian saat data diperbarui otomatis.
+    // renderOrderan() memakai state.search, jadi filter pencarian yang aktif tetap diterapkan.
+    const prevScroll = els.orderan.scrollTop;
     renderAll();
+    if (prevScroll) {
+        els.orderan.scrollTop = prevScroll;
+        syncOrderScroll();
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -346,40 +353,101 @@ function hideError() {
 }
 
 // ---------------------------------------------------------------------------
-// Load: cache instan -> refresh background senyap
+// Load: cache instan -> refresh background senyap (polling + sinkronisasi admin)
 // ---------------------------------------------------------------------------
+const SYNC_CHANNEL = 'ayik_loundrey_updates';
+const DATA_VERSION_KEY = 'ayik_data_version';
+const POLL_INTERVAL_MS = 6000;
+const MIN_TRIGGER_GAP_MS = 1500;
+
 let inflight = null;
+let pendingFresh = null; // null = tidak ada antrean; true/false = antrean refresh (fresh digabung)
+let lastEtag = null;
+let lastTriggerAt = 0;
 
-async function loadData() {
-    if (inflight) return inflight;
-    inflight = (async () => {
-        try {
-            const response = await fetch(API_URL + '/bootstrap', { headers: { 'Accept': 'application/json' } });
-            if (!response.ok) throw new Error('HTTP ' + response.status);
-            const json = await response.json();
-            if (!json || json.status !== 'success' || !json.data) throw new Error('Respons tidak valid');
+const fingerprint = (data) => {
+    try { return JSON.stringify(data); } catch (e) { return null; }
+};
 
-            const cached = readCache();
-            const changed = !state.loaded || JSON.stringify(cached) !== JSON.stringify(json.data);
-            writeCache(json.data);
-            if (changed) applyData(json.data);
+async function fetchBootstrap(fresh) {
+    const headers = { 'Accept': 'application/json' };
+    // fresh=1 melewati cache CDN 5 detik sehingga selalu membaca data terbaru dari origin
+    if (lastEtag) headers['If-None-Match'] = lastEtag;
+    const response = await fetch(API_URL + '/bootstrap' + (fresh ? '?fresh=1' : ''), {
+        headers,
+        cache: 'no-cache'
+    });
+    if (response.status === 304) return { notModified: true };
+    if (!response.ok) throw new Error('HTTP ' + response.status);
+    const json = await response.json();
+    if (!json || json.status !== 'success' || !json.data) throw new Error('Respons tidak valid');
+    return { notModified: false, data: json.data, etag: response.headers.get('ETag') };
+}
+
+async function runLoad(fresh) {
+    try {
+        const result = await fetchBootstrap(fresh);
+        if (result.notModified) {
             hideError();
-        } catch (err) {
-            console.error('Gagal memuat data:', err);
-            if (!state.loaded) {
-                [els.paket, els.layanan, els.orderan].forEach((el) => {
-                    el.innerHTML = emptyHtml('Data gagal dimuat');
-                    el.removeAttribute('aria-busy');
-                });
-                showError('Gagal memuat data. Periksa koneksi Anda lalu coba lagi.', false);
-            } else {
-                showError('Tidak dapat memperbarui data. Menampilkan data terakhir yang tersimpan.', true);
+            return;
+        }
+        if (result.etag) lastEtag = result.etag;
+
+        const fp = fingerprint(result.data);
+        // Data identik dengan yang sedang tampil -> jangan render ulang DOM (tanpa skeleton, tanpa lompatan scroll)
+        const sameAsShown = state.loaded && fp !== null &&
+            fp === fingerprint({ paket: state.paket, layanan: state.layanan, orderan: state.orderan });
+        writeCache(result.data);
+        if (!sameAsShown) applyData(result.data);
+        hideError();
+    } catch (err) {
+        console.error('Gagal memuat data:', err);
+        if (!state.loaded) {
+            [els.paket, els.layanan, els.orderan].forEach((el) => {
+                el.innerHTML = emptyHtml('Data gagal dimuat');
+                el.removeAttribute('aria-busy');
+            });
+            showError('Gagal memuat data. Periksa koneksi Anda lalu coba lagi.', false);
+        } else {
+            showError('Tidak dapat memperbarui data. Menampilkan data terakhir yang tersimpan.', true);
+        }
+    }
+}
+
+// Anti-tumpang-tindih: jika masih ada request berjalan, antrekan satu refresh berikutnya.
+function loadData(options = {}) {
+    const fresh = Boolean(options.fresh);
+    if (inflight) {
+        pendingFresh = pendingFresh === null ? fresh : (pendingFresh || fresh);
+        return inflight;
+    }
+    inflight = (async () => {
+        let nextFresh = fresh;
+        try {
+            for (;;) {
+                await runLoad(nextFresh);
+                if (pendingFresh === null) break;
+                nextFresh = pendingFresh;
+                pendingFresh = null;
             }
         } finally {
             inflight = null;
         }
     })();
     return inflight;
+}
+
+// Refresh senyap: tidak pernah menampilkan skeleton (skeleton hanya saat belum ada data sama sekali).
+function silentRefresh(options = {}) {
+    lastTriggerAt = Date.now();
+    return loadData(options);
+}
+
+// Pemicu fokus/visibilitas/online: beri jeda minimal agar tidak dobel dengan polling.
+function throttledRefresh() {
+    if (document.visibilityState !== 'visible') return;
+    if (Date.now() - lastTriggerAt < MIN_TRIGGER_GAP_MS) return;
+    silentRefresh();
 }
 
 // ---------------------------------------------------------------------------
@@ -413,9 +481,33 @@ if (heroBtn) {
 els.orderan.addEventListener('scroll', syncOrderScroll, { passive: true });
 window.addEventListener('resize', syncOrderScroll);
 
-loadData();
+silentRefresh();
 
-// Refresh senyap saat tab kembali aktif
+// Polling ringan tiap 6 detik, hanya saat tab terlihat
+setInterval(() => {
+    if (document.visibilityState === 'visible') silentRefresh();
+}, POLL_INTERVAL_MS);
+
+// Refresh langsung saat tab kembali aktif / jendela fokus / koneksi kembali online
 document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') loadData();
+    if (document.visibilityState === 'visible') throttledRefresh();
+});
+window.addEventListener('focus', throttledRefresh);
+window.addEventListener('online', throttledRefresh);
+
+// Sinkronisasi instan dari dashboard admin di perangkat yang sama
+const onAdminMutation = () => {
+    // ?fresh=1 agar tidak tertahan jendela cache CDN 5 detik
+    silentRefresh({ fresh: true });
+};
+
+if (typeof BroadcastChannel === 'function') {
+    try {
+        const syncChannel = new BroadcastChannel(SYNC_CHANNEL);
+        syncChannel.addEventListener('message', onAdminMutation);
+    } catch (e) { /* abaikan */ }
+}
+
+window.addEventListener('storage', (e) => {
+    if (e.key === DATA_VERSION_KEY && e.newValue) onAdminMutation();
 });

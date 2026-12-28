@@ -22,6 +22,8 @@ export const corsOptions = {
     callback(null, isOriginAllowed(origin));
   },
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'If-None-Match'],
+  // Agar ETag /api/bootstrap bisa dibaca JS saat lintas origin (mis. dev lokal)
+  exposedHeaders: ['ETag'],
   maxAge: 86400
 };
