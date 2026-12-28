@@ -1,23 +1,84 @@
 /* ==========================================================================
-   Ayik Loundrey — Halaman Publik Responsif Desktop 1 Layar
-   Lapisan CSS tambahan di atas style.css + skeleton.css (tidak mengubah aturan lama
-   untuk mobile < 768px). Urutan: tablet → desktop 2 kolom → desktop 1 layar.
+   Ayik Loundrey — Halaman Publik Desktop 1 Layar v2 (PROTOTIPE UI/UX)
+   Dimuat setelah style.css + skeleton.css. Menggantikan desktop-public.css (v1).
+   Urutan: dasar (elemen baru tersembunyi) → tablet → desktop 2 kolom → desktop 1 layar → guard.
+   Mobile < 768px: tidak ada aturan yang mengubah tampilan lama.
    ========================================================================== */
 
-/* Badge jumlah orderan (elemen baru, opsional) — tampil di semua ukuran */
+/* ---------- Elemen baru v2: tersembunyi secara default (mobile & tablet) ---------- */
+.desktop-canvas, .desktop-app-frame { display: contents; }
+.desktop-topbar, .desktop-footer, .hero-sub, .hero-pills, .section-note, .order-summary { display: none; }
+
+/* Badge jumlah orderan (sudah ada sejak v1) */
 .order-count-badge {
   display: inline-flex; align-items: center; justify-content: center;
   min-height: 24px; padding: 0.15rem 0.65rem; border-radius: 99px;
   background: var(--primary-light); color: #1d4ed8;
   font-size: 0.75rem; font-weight: 700; white-space: nowrap;
 }
-.order-count-badge .sk { background-color: #dbeafe; }
 
-/* ---------- Mobile < 768px: pembungkus transparan, layout lama utuh ---------- */
+/* ---------- Mobile < 768px: pembungkus v1 transparan ---------- */
 .public-col-left, .public-col-right, .public-col-left-bottom { display: contents; }
 
 /* ==========================================================================
-   Tablet / split-screen 768px–1023px: satu kolom terpusat max 680px
+   Mobile < 768px: samakan grid & ukuran kartu Paket Laundry dengan Layanan
+   (3 kolom penuh sejajar tanpa terpotong ke samping, termasuk skeleton)
+   ========================================================================== */
+@media (max-width: 767.98px) {
+  #paket-container.scroll-container {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5rem;
+    overflow-x: visible;
+    padding: 0.25rem 1.25rem 1.25rem;
+  }
+  #paket-container .paket-card,
+  #paket-container .paket-card.sk-card {
+    min-width: 0;
+    border-radius: 12px;
+    padding: 0.85rem 0.25rem 1.25rem;
+    gap: 0.5rem;
+  }
+  #paket-container .paket-card::after {
+    height: 5px;
+    border-radius: 0;
+  }
+  #paket-container .icon-wrapper {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+  }
+  #paket-container .icon-wrapper img {
+    width: 28px !important;
+    height: 28px !important;
+  }
+  #paket-container .paket-name {
+    font-size: 0.75rem;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+  #paket-container .paket-duration {
+    font-size: 0.7rem;
+    padding: 0.15rem 0.5rem;
+  }
+  #paket-container .sk-paket-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+  }
+  #paket-container .sk-paket-name {
+    width: 70%;
+    height: 0.75rem;
+  }
+  #paket-container .sk-paket-duration {
+    width: 55%;
+    height: 1.1rem;
+  }
+}
+
+
+/* ==========================================================================
+   Tablet / split-screen 768px–1023px: satu kolom terpusat max 680px (sama seperti v1)
    ========================================================================== */
 @media (min-width: 768px) and (max-width: 1023.98px) {
   .app-wrapper.public-shell { max-width: 680px; }
@@ -28,7 +89,6 @@
 
   .section-header { padding: 0 1.5rem; }
 
-  /* Paket: 3 kolom sama besar, tanpa scroll horizontal */
   #paket-container.scroll-container {
     display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 0.85rem; overflow-x: visible; padding: 0.25rem 1.5rem 1.25rem;
@@ -49,168 +109,295 @@
 }
 
 /* ==========================================================================
-   Desktop ≥ 1024px: grid bento 2 kolom (berlaku juga untuk jendela pendek)
+   Desktop ≥ 1024px: kanvas + frame aplikasi terpusat + top bar + bento 2 kolom
    ========================================================================== */
 @media (min-width: 1024px) {
-  body { display: block; }
-
-  .app-wrapper.public-shell {
-    max-width: 1360px;
-    margin: 0 auto;
-    padding: 16px 24px;
-    display: grid;
-    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
-    grid-template-rows: auto auto;
-    align-content: start;
-    column-gap: 20px;
-    row-gap: 12px;
-    box-shadow: none;
-    min-height: 100vh;
+  :root {
+    --v2-canvas: #eef2f7;
+    --v2-line: #e2e8f0;
+    --v2-ink: #0f172a;
+    --v2-muted: #475569;
+    --v2-blue: #2563eb;
   }
 
+  body {
+    display: block;
+    background-color: var(--v2-canvas);
+    background-image:
+      radial-gradient(900px 520px at 12% -10%, rgba(37, 99, 235, 0.12), transparent 60%),
+      radial-gradient(800px 480px at 100% 110%, rgba(14, 165, 233, 0.12), transparent 60%);
+    background-attachment: fixed;
+  }
+
+  .desktop-canvas {
+    display: flex; align-items: center; justify-content: center;
+    min-height: 100vh; min-height: 100dvh;
+    padding: 16px 24px;
+  }
+
+  /* Frame: dibatasi 1280 × 760 → di 1080p tidak melar, tetap workspace proporsional */
+  .desktop-app-frame {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    row-gap: 12px;
+    width: 100%; max-width: 1280px;
+    height: auto;
+  }
+
+  /* ---------- Top bar desktop ---------- */
+  .desktop-topbar {
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    height: 56px; padding: 0 10px 0 12px;
+    background: rgba(255, 255, 255, 0.92);
+    border: 1px solid var(--v2-line); border-radius: 16px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px rgba(15, 23, 42, 0.05);
+  }
+  .topbar-brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .brand-mark {
+    width: 36px; height: 36px; border-radius: 11px; flex-shrink: 0;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: linear-gradient(135deg, #2563eb 0%, #0ea5e9 100%);
+    color: #fff; box-shadow: 0 4px 10px rgba(37, 99, 235, 0.28);
+  }
+  .brand-mark svg { width: 20px; height: 20px; }
+  .brand-name { font-size: 1.12rem; font-weight: 800; color: #1d4ed8; letter-spacing: -0.01em; white-space: nowrap; }
+  .brand-tag {
+    display: inline-flex; align-items: center; gap: 4px;
+    margin-left: 4px; padding: 3px 9px; border-radius: 99px;
+    background: #f1f5f9; color: #475569; font-size: 0.74rem; font-weight: 600; white-space: nowrap;
+  }
+  .brand-tag svg { width: 12px; height: 12px; }
+  .topbar-actions { display: flex; align-items: center; gap: 10px; }
+  .topbar-status {
+    display: inline-flex; align-items: center; gap: 8px;
+    height: 36px; padding: 0 14px; border-radius: 99px;
+    background: #f0fdf4; border: 1px solid #bbf7d0; color: #166534;
+    font-size: 0.8rem; font-weight: 600; white-space: nowrap;
+  }
+  .status-dot { width: 8px; height: 8px; border-radius: 50%; background: #16a34a; box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.18); }
+  .topbar-maps {
+    display: inline-flex; align-items: center; gap: 7px;
+    height: 36px; padding: 0 14px; border-radius: 99px;
+    background: #eff6ff; border: 1px solid #bfdbfe; color: #1d4ed8;
+    font-size: 0.8rem; font-weight: 700; text-decoration: none; white-space: nowrap;
+  }
+  .topbar-maps svg { width: 15px; height: 15px; }
+  .topbar-maps:hover { background: #dbeafe; }
+  .topbar-maps:focus-visible, .btn-map:focus-visible { outline: 3px solid rgba(37, 99, 235, 0.4); outline-offset: 2px; }
+
+  .desktop-footer {
+    display: block; text-align: center;
+    font-size: 0.72rem; color: #64748b; line-height: 18px;
+  }
+
+  /* ---------- Grid bento ---------- */
+  .app-wrapper.public-shell {
+    max-width: none; width: 100%;
+    margin: 0; padding: 0;
+    min-height: 0; height: auto;
+    background: transparent; box-shadow: none;
+    display: grid;
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    column-gap: 20px; row-gap: 14px;
+    align-content: stretch;
+  }
   .public-col-left {
-    display: flex; flex-direction: column; gap: 12px;
+    display: flex; flex-direction: column; justify-content: flex-start; gap: 14px;
     grid-column: 1; grid-row: 1; min-width: 0; min-height: 0;
   }
   .public-col-left-bottom {
-    display: flex; flex-direction: column; gap: 8px;
+    display: flex; flex-direction: column;
     grid-column: 1; grid-row: 2; min-width: 0;
   }
   .public-col-right {
     display: flex; flex-direction: column;
     grid-column: 2; grid-row: 1 / span 2; min-width: 0; min-height: 0;
   }
+  .public-col-left > .header { display: none; }   /* brand pindah ke top bar */
+  .public-col-left-bottom > .footer-text { display: none; } /* footer pindah ke bawah frame */
+  .public-col-left > *, .public-col-left-bottom > * { flex-shrink: 0; }
 
-  /* Top bar + hero ringkas */
-  .header { padding: 0 4px; min-height: 28px; }
-  .logo { font-size: 1.25rem; }
-
+  /* ---------- Hero desktop yang lebih berisi ---------- */
   .hero-card {
-    margin: 0; padding: 16px 22px; border-radius: 18px;
-    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    margin: 0; padding: 20px 24px; border-radius: 20px;
+    background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 45%, #0284c7 100%);
+    display: flex; align-items: center; justify-content: space-between; gap: 20px;
+    box-shadow: 0 12px 28px rgba(37, 99, 235, 0.26);
   }
-  .hero-card h1 { font-size: clamp(1.3rem, 1.9vw, 1.6rem); line-height: 1.15; margin-bottom: 0; white-space: nowrap; }
+  .hero-copy { position: relative; z-index: 2; min-width: 0; }
+  .hero-card h1 {
+    font-size: clamp(1.45rem, 1.9vw, 1.75rem); line-height: 1.15; margin: 0 0 6px;
+    letter-spacing: -0.015em; white-space: nowrap;
+  }
   .hero-card h1 br { display: none; }
-  .hero-card p {
-    margin: 0 0 0 auto; font-size: 0.85rem; font-weight: 600;
-    padding: 0.35rem 0.8rem; border-radius: 99px;
-    background: rgba(255, 255, 255, 0.16); white-space: nowrap;
+  .hero-card p { margin: 0; }               /* reset */
+  .hero-card .hero-copy > p:not(.hero-sub) { display: none; } /* "Cepat • Wangi • Tepat Waktu" → jadi 3 pill */
+  .hero-sub {
+    display: block; font-size: 0.86rem; line-height: 1.45; font-weight: 500;
+    color: rgba(255, 255, 255, 0.94); max-width: 34ch;
   }
-  .hero-card .btn-white, #btn-lihat-pesanan { display: none; } /* Cek Pesanan ada tepat di sebelahnya */
-  .circle-1 { width: 80px; height: 80px; }
+  .hero-pills {
+    display: flex; flex-direction: column; gap: 6px; list-style: none;
+    position: relative; z-index: 2; flex-shrink: 0;
+  }
+  .hero-pills li {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 5px 12px; border-radius: 99px;
+    background: rgba(255, 255, 255, 0.16); border: 1px solid rgba(255, 255, 255, 0.28);
+    color: #fff; font-size: 0.78rem; font-weight: 600; white-space: nowrap;
+  }
+  .hero-pills svg { width: 14px; height: 14px; }
+  .hero-card .btn-white, #btn-lihat-pesanan { display: none; }
+  .circle-1 { width: 120px; height: 120px; right: -30px; top: -40px; background: rgba(255,255,255,0.06); }
+  .circle-2 { width: 170px; height: 170px; right: 90px; bottom: -110px; background: rgba(255,255,255,0.05); }
 
   .error-banner { margin: 0; }
 
-  /* Section ringkas */
-  .public-col-left .section { padding: 0; }
-  .public-col-left .section-header { padding: 0 2px; margin-bottom: 8px; }
-  .section-title { font-size: 1rem; }
+  /* ---------- Section Paket & Layanan ---------- */
+  .public-col-left .section {
+    padding: 14px 14px 14px;
+    background: #ffffff; border: 1px solid var(--v2-line); border-radius: 20px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px rgba(15, 23, 42, 0.04);
+    display: flex; flex-direction: column;
+  }
+  .public-col-left .section-header { padding: 0 2px; margin-bottom: 10px; }
+  .section-title { font-size: 0.98rem; color: var(--v2-ink); }
+  .section-title svg, .section-title i { width: 18px; height: 18px; }
+  .section-note { display: inline; font-size: 0.76rem; font-weight: 500; color: #64748b; }
 
   #paket-container.scroll-container {
     display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 12px; overflow: visible; padding: 2px 0 4px;
+    gap: 12px; overflow: visible; padding: 0; flex: 1;
   }
   #paket-container .paket-card {
-    min-width: 0; padding: 12px 10px 14px; gap: 6px; border-radius: 14px;
+    min-width: 0; padding: 12px 10px 16px; gap: 6px; border-radius: 14px;
+    background: #f8fafc; border: 1px solid #eef2f7; box-shadow: none;
+    justify-content: center;
   }
-  #paket-container .icon-wrapper { width: 44px; height: 44px; }
+  #paket-container .icon-wrapper { width: 46px; height: 46px; }
+  #paket-container .icon-wrapper img { width: 32px; height: 32px; object-fit: contain; }
   #paket-container .paket-name { font-size: 0.9rem; }
+  #paket-container .paket-duration { font-size: 0.74rem; }
 
-  #layanan-container.layanan-list { gap: 12px; padding: 2px 0 4px; }
-  #layanan-container .layanan-card { padding: 10px 6px 14px; gap: 4px; }
-  #layanan-container .layanan-icon-wrapper { width: 34px; height: 34px; }
+  #layanan-container.layanan-list { gap: 12px; padding: 0; flex: 1; }
+  #layanan-container .layanan-card {
+    padding: 10px 6px 14px; gap: 5px; border-radius: 14px;
+    background: #f8fafc; border: 1px solid #eef2f7; box-shadow: none;
+    justify-content: center;
+  }
+  #layanan-container .layanan-icon-wrapper { width: 38px; height: 38px; }
+  #layanan-container .layanan-icon-wrapper img { width: 28px; height: 28px; object-fit: contain; }
+  #layanan-container .layanan-info h4 { font-size: 0.82rem; }
+  #layanan-container .layanan-info p { font-size: 0.9rem; }
 
-  /* Lokasi & jam operasional: horizontal ringkas */
+  /* ---------- Lokasi & jam operasional ---------- */
   .map-card {
-    margin: 0; padding: 12px 16px; border-radius: 16px;
+    margin: 0; padding: 14px 16px; border-radius: 18px;
+    background: linear-gradient(135deg, #e0f2fe 0%, #eff6ff 100%);
+    border: 1px solid #dbeafe;
     display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 16px;
   }
   .map-info {
     margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr);
-    column-gap: 10px; row-gap: 4px; align-items: baseline;
+    column-gap: 10px; row-gap: 5px; align-items: baseline;
   }
-  .map-info h4 { margin: 0; font-size: 0.82rem; white-space: nowrap; }
-  .map-info h4 svg, .map-info h4 i { color: var(--primary); } /* ikon pin putih → biru agar terlihat */
-  .map-info p { margin: 0; font-size: 0.8rem; }
-  .btn-map { width: auto; padding: 0.6rem 1.1rem; min-height: 40px; white-space: nowrap; }
+  .map-info h4 { margin: 0; font-size: 0.82rem; white-space: nowrap; color: #1d4ed8; }
+  .map-info h4 svg, .map-info h4 i { color: #1d4ed8; }
+  .map-info p { margin: 0; font-size: 0.8rem; color: #1e293b; }
+  .btn-map { width: auto; padding: 0.6rem 1.1rem; min-height: 40px; white-space: nowrap; background: #2563eb; }
   .map-bg { width: 96px !important; height: 96px !important; right: -14px; bottom: -22px; }
 
-  .footer-text { padding: 0; font-size: 0.7rem; text-align: left; padding-left: 4px; }
-
-  /* Panel Cek Pesanan kanan */
+  /* ---------- Panel Cek Pesanan ---------- */
   .public-col-right #cek-pesanan {
     flex: 1; min-height: 0;
     display: flex; flex-direction: column;
-    background: var(--card-bg);
-    border: 1px solid var(--border);
+    background: #ffffff;
+    border: 1px solid var(--v2-line);
     border-radius: 20px;
     padding: 16px 0 0;
-    box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 10px 30px rgba(15, 23, 42, 0.06);
     overflow: hidden;
   }
   #cek-pesanan .section-header { padding: 0 18px; margin-bottom: 12px; }
-  #cek-pesanan .section-title { font-size: 1.1rem; }
-  #cek-pesanan .order-toolbar { padding: 0 18px; margin-bottom: 12px; }
+  #cek-pesanan .section-title { font-size: 1.08rem; }
+  #cek-pesanan .order-toolbar { padding: 0 18px; margin-bottom: 10px; }
+  #cek-pesanan .order-toolbar .search-field input { background: #f8fafc; }
+  #cek-pesanan .order-toolbar .search-field input:focus { background: #fff; }
 
-  .public-col-right .order-scroll-shell {
-    flex: 1; min-height: 0; margin: 0;
-    display: flex; flex-direction: column;
+  /* Ringkasan status */
+  .order-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 0 18px; margin-bottom: 12px; }
+  .sum-pill {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    min-height: 32px; padding: 4px 8px; border-radius: 10px;
+    font-size: 0.78rem; font-weight: 600; white-space: nowrap;
   }
+  .sum-pill svg { width: 13px; height: 13px; }
+  .sum-pill b { font-weight: 800; margin-left: 2px; }
+  .sum-diterima { background: #dbeafe; color: #1e40af; }
+  .sum-diproses { background: #fef3c7; color: #92400e; }
+  .sum-selesai  { background: #d1fae5; color: #065f46; }
+  .order-summary.skeleton .sum-pill { background: #f1f5f9; color: transparent; }
+  .order-summary.skeleton .sum-pill svg { display: none; }
+
+  .public-col-right .order-scroll-shell { flex: 1; min-height: 0; margin: 0; display: flex; flex-direction: column; }
   .order-scroll-shell::after {
     left: 0; right: 0; height: 44px;
     background: linear-gradient(to bottom, rgba(255, 255, 255, 0), #ffffff 92%);
   }
   #orderan-container.order-list,
   #orderan-container.order-list.order-list-scroll {
-    flex: 1 1 auto; min-height: 0;
-    max-height: none;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    gap: 10px;
-    padding: 2px 18px 18px;
-    scrollbar-width: thin;
-    scrollbar-color: rgba(0, 102, 255, 0.35) transparent;
+    flex: 1 1 auto; min-height: 0; max-height: none;
+    overflow-y: auto; overscroll-behavior: contain;
+    gap: 10px; padding: 2px 18px 16px;
+    scrollbar-width: thin; scrollbar-color: rgba(37, 99, 235, 0.35) transparent;
   }
   #orderan-container.order-list.order-list-scroll::-webkit-scrollbar { display: block; width: 6px; }
   #orderan-container.order-list::-webkit-scrollbar { width: 6px; }
-  #orderan-container.order-list::-webkit-scrollbar-thumb { background: rgba(0, 102, 255, 0.35); border-radius: 10px; }
-  /* Scrollbar kustom lama disembunyikan di desktop karena scrollbar native tipis sudah tampil */
+  #orderan-container.order-list::-webkit-scrollbar-thumb { background: rgba(37, 99, 235, 0.35); border-radius: 10px; }
   .public-col-right .order-scrollbar { display: none; }
+  #orderan-container.skeleton { flex: 1 1 auto; min-height: 0; max-height: none; overflow-y: auto; display: flex; flex-direction: column; }
 
-  /* Skeleton order: tetap di dalam panel, scroll internal bila perlu */
-  #orderan-container.skeleton { flex: 1 1 auto; min-height: 0; max-height: none; overflow-y: auto; }
-
-  .public-col-right .order-card { padding: 12px 14px; gap: 12px; border-radius: 14px; border: 1px solid #eef2f7; box-shadow: none; }
-  .public-col-right .order-img { width: 48px; height: 48px; flex-shrink: 0; }
-  .public-col-right .order-img svg { width: 22px; height: 22px; }
-  .public-col-right .sk-order-icon { width: 48px; height: 48px; }
+  .public-col-right .order-card {
+    padding: 12px 14px; gap: 12px; border-radius: 14px;
+    border: 1px solid #e8edf3; box-shadow: none; background: #fff;
+  }
+  .public-col-right .order-img { width: 46px; height: 46px; flex-shrink: 0; }
+  .public-col-right .order-img svg { width: 21px; height: 21px; }
+  .public-col-right .sk-order-icon { width: 46px; height: 46px; }
   .public-col-right .order-status { margin-bottom: 0.3rem; }
   .public-col-right .order-name { font-size: 0.95rem; }
-  .public-col-right .order-price { font-size: 0.95rem; white-space: nowrap; }
+  .public-col-right .order-price { font-size: 0.95rem; white-space: nowrap; color: var(--v2-ink); }
   .public-col-right .order-content { min-width: 0; }
 
-  .order-scroll-hint { padding: 8px 18px 12px; border-top: 1px solid #f1f5f9; }
+  /* Badge 3 status — WCAG AA */
+  .public-col-right .order-card.status-diterima .order-status { background: #dbeafe; color: #1e40af; }
+  .public-col-right .order-card.status-diproses .order-status { background: #fef3c7; color: #92400e; }
+  .public-col-right .order-card.status-selesai  .order-status { background: #d1fae5; color: #065f46; }
+  .public-col-right .order-card.status-diterima::before { background: #1d4ed8; }
+  .public-col-right .order-card.status-diproses::before { background: #d97706; }
+  .public-col-right .order-card.status-selesai::before  { background: #059669; }
+  .public-col-right .order-card.status-diterima .order-img { background: #dbeafe; color: #1d4ed8; }
+  .public-col-right .order-card.status-diproses .order-img { background: #fef3c7; color: #b45309; }
+  .public-col-right .order-card.status-selesai  .order-img { background: #d1fae5; color: #047857; }
+
+  .order-scroll-hint { padding: 9px 18px 12px; border-top: 1px solid #f1f5f9; color: #475569; }
 }
 
 /* ==========================================================================
-   Desktop 1 layar: ≥ 1024px DAN tinggi ≥ 640px → kunci ke 100dvh, tanpa scroll halaman
+   Desktop 1 layar: ≥ 1024px DAN tinggi ≥ 640px → kunci 100dvh, tanpa scroll halaman
    ========================================================================== */
 @media (min-width: 1024px) and (min-height: 640px) {
   html, body { height: 100%; overflow: hidden; }
   body { height: 100dvh; }
+  .desktop-canvas { height: 100dvh; min-height: 0; overflow: hidden; }
+  .desktop-app-frame { height: min(100%, 760px); }
 
-  .app-wrapper.public-shell {
-    height: 100dvh;
-    min-height: 0;
-    overflow: hidden;
-    grid-template-rows: minmax(0, 1fr) auto;
-    align-content: stretch;
-  }
-  /* Sebar sisa ruang vertikal secara merata di kolom kiri */
-  .public-col-left { justify-content: space-between; }
-  .public-col-left-bottom { align-self: end; }
-  /* .hero-card punya overflow:hidden → min-height:auto = 0 → bisa menyusut & terpotong. Cegah. */
-  .public-col-left > *, .public-col-left-bottom > * { flex-shrink: 0; }
+  /* Sisa tinggi di dalam frame (maks 760px) dibagi rata ke kartu Paket & Layanan,
+     BUKAN menjadi jarak kosong antar-bagian. Tidak ada space-between. */
+  .public-col-left > .section { flex: 1 1 auto; }
+  .public-col-left { height: 100%; }
 }
 
 /* ==========================================================================
@@ -218,21 +405,64 @@
    ========================================================================== */
 @media (min-width: 1024px) and (max-height: 639px) {
   html, body { height: auto; overflow-y: auto; overflow-x: hidden; }
-  .app-wrapper.public-shell { height: auto; min-height: 100vh; overflow: visible; }
-  .public-col-right #cek-pesanan { min-height: 420px; }
-  #orderan-container.order-list,
-  #orderan-container.order-list.order-list-scroll { max-height: 520px; }
+  .desktop-app-frame { height: auto; }
+  .public-col-right #cek-pesanan { min-height: 460px; }
 }
 
+/* Desktop sempit 1024–1199px */
 @media (min-width: 1024px) and (max-width: 1199.98px) {
-  .hero-card { padding: 14px 18px; }
-  .hero-card p { font-size: 0.78rem; padding: 0.3rem 0.65rem; }
-  .map-card { grid-template-columns: minmax(0, 1fr); row-gap: 10px; }
-  .map-card .btn-map { width: 100%; }
-  .map-info { grid-template-columns: auto minmax(0, 1fr); }
+  .hero-card { padding: 16px 18px; gap: 14px; }
+  .hero-sub { font-size: 0.8rem; }
+  /* Lokasi tetap horizontal (tombol di kanan) agar strip tidak jadi tinggi & menabrak Layanan */
+  .map-card { padding: 12px 14px; column-gap: 12px; }
+  .map-info { column-gap: 8px; }
+  .map-info h4 { font-size: 0.76rem; }
+  .map-info p { font-size: 0.76rem; }
+  .map-card .btn-map { padding: 0.55rem 0.9rem; font-size: 0.8rem; }
+  .topbar-status { display: none; }
 }
 
-/* Layar desktop sangat lebar: batasi agar tidak melar */
-@media (min-width: 1600px) {
-  .app-wrapper.public-shell { max-width: 1440px; }
+/* Desktop pendek-sedang (tinggi 640–800px) & sempit: rapatkan hero, Paket, Layanan agar kolom kiri muat */
+@media (min-width: 1024px) and (max-height: 800px) {
+  .public-col-left { gap: 12px; }
+  .app-wrapper.public-shell { row-gap: 12px; }
+  .hero-card { padding-top: 16px; padding-bottom: 16px; }
+  .public-col-left .section { padding: 12px; }
+  .public-col-left .section-header { margin-bottom: 8px; }
+  #paket-container .paket-card { padding: 10px 8px 14px; gap: 4px; }
+  #paket-container .icon-wrapper { width: 40px; height: 40px; }
+  #layanan-container .layanan-card { padding: 8px 6px 12px; gap: 3px; }
+}
+@media (min-width: 1024px) and (max-height: 680px) {
+  .hero-card { padding-top: 12px; padding-bottom: 12px; }
+  .hero-pills { gap: 4px; }
+  .hero-pills li { padding: 3px 10px; }
+  #paket-container .paket-card { padding: 8px 8px 12px; }
+  #paket-container .icon-wrapper { width: 36px; height: 36px; }
+  #layanan-container .layanan-icon-wrapper { width: 32px; height: 32px; }
+  .map-card { padding-top: 10px; padding-bottom: 10px; }
+}
+
+/* Desktop sempit + pendek (mis. 1024×640): kartu Paket & Layanan jadi horizontal ringkas agar tidak tertabrak strip lokasi */
+@media (min-width: 1024px) and (max-width: 1199.98px) and (max-height: 680px) {
+  .public-col-left { gap: 10px; }
+  .app-wrapper.public-shell { row-gap: 10px; }
+  .public-col-left .section { padding: 10px; }
+  .public-col-left .section-header { margin-bottom: 6px; }
+  #paket-container .paket-card {
+    display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto;
+    column-gap: 8px; row-gap: 2px; align-items: center; justify-items: start;
+    text-align: left; padding: 10px 8px 12px;
+  }
+  #paket-container .paket-card .icon-wrapper { grid-row: 1 / span 2; width: 34px; height: 34px; }
+  #paket-container .paket-card .icon-wrapper img { width: 24px !important; height: 24px !important; }
+  #paket-container .paket-name { font-size: 0.78rem; line-height: 1.2; }
+  #layanan-container .layanan-card {
+    display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center;
+    column-gap: 8px; text-align: left; padding: 10px 8px 12px;
+  }
+  #layanan-container .layanan-icon-wrapper { width: 32px; height: 32px; }
+  #layanan-container .layanan-info h4, #layanan-container .layanan-info p { text-align: left; }
+  #layanan-container .layanan-info p { font-size: 0.8rem; }
+  .map-card { padding-top: 8px; padding-bottom: 8px; }
 }

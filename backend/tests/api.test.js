@@ -686,4 +686,26 @@ test('static: desktop-public.css covers 1-viewport desktop lock, short-window gu
   assert.ok(css.includes('height: 100dvh;'));
   assert.ok(css.includes('@media (min-width: 1024px) and (max-height: 639px)'));
   assert.ok(css.includes('@media (min-width: 1024px) and (max-width: 1199.98px)'));
+  // v2 + 2 revisi Richi:
+  assert.ok(css.includes('.desktop-canvas'), 'v2 desktop canvas present');
+  assert.ok(css.includes('.desktop-app-frame'), 'v2 desktop app frame present');
+  assert.ok(css.includes('.desktop-topbar'), 'v2 desktop topbar present');
+  assert.ok(css.includes('.order-summary'), 'v2 3-status summary strip present');
+  assert.ok(!css.includes('.order-guide'), 'Revisi 1: Alur status pesanan (.order-guide) tidak boleh ada');
+  assert.ok(css.includes('@media (max-width: 767.98px)'), 'Revisi 2: mobile Paket 3-kolom rule present');
+  assert.ok(css.includes('#paket-container .paket-card.sk-card'), 'Revisi 2: mobile Paket skeleton 3-kolom present');
+});
+
+test('static: public v2 removes Alur status pesanan and wires 3-status summary strip', () => {
+  const html = readRoot('tampilan-public/index.html');
+  const appJs = readRoot('tampilan-public/app.js');
+  assert.ok(html.includes('class="desktop-canvas"'));
+  assert.ok(html.includes('class="desktop-app-frame"'));
+  assert.ok(html.includes('class="desktop-topbar"'));
+  assert.ok(html.includes('class="desktop-footer"'));
+  assert.ok(html.includes('id="orderan-summary"'));
+  assert.ok(!html.includes('order-guide') && !html.includes('Alur status pesanan'), 'Revisi 1: Alur status pesanan must be absent from HTML');
+  assert.ok(!appJs.includes('order-guide') && !appJs.includes('Alur status pesanan'), 'Revisi 1: Alur status pesanan must be absent from app.js');
+  assert.ok(appJs.includes("orderanSummary: document.getElementById('orderan-summary')"));
+  assert.ok(appJs.includes('if (els.orderanSummary) els.orderanSummary.hidden = true;'));
 });
