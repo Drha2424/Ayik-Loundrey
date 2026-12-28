@@ -441,7 +441,7 @@ test('static: database.sql removed, assets webp, vercel region sin1, title fixed
   assert.deepEqual(vercel.regions, ['sin1']);
   const pub = fs.readFileSync(path.join(ROOT, 'tampilan-public/index.html'), 'utf8');
   assert.equal(pub.includes('LaundryKu'), false);
-  assert.ok(pub.includes('<title>Ayik Loundrey'));
+  assert.ok(pub.includes('<title>Ayik Loundry'));
   assert.ok(pub.includes('href="https://maps.app.goo.gl/HKPzotVNt8ievv816" target="_blank" rel="noopener noreferrer"'));
   assert.ok(pub.includes('rel="preconnect" href="https://fonts.googleapis.com"'));
   const appjs = fs.readFileSync(path.join(ROOT, 'tampilan-public/app.js'), 'utf8');
@@ -876,4 +876,39 @@ test('static: PR #8 fast status sync (optimistic UI + instant BC patch + 2s poll
   // Desktop map-card hides .btn-wa, while mobile/tablet (<1024px) still keeps both in .map-actions
   assert.ok(pubHtml.includes('class="map-actions"') && pubHtml.includes('class="btn-wa"') && pubHtml.includes('class="btn-map"'));
   assert.ok(pubCss.includes('.map-card .btn-wa { display: none; }'));
+});
+
+test('PR #9: branding renamed to Ayik Loundry across frontend, package.json, CSS comment, and backend log', () => {
+  const htmlFiles = [
+    'tampilan-public/index.html',
+    'login.html',
+    'dashboard.html',
+    'orderan.html',
+    'layanan.html',
+    'paket.html'
+  ];
+  for (const file of htmlFiles) {
+    const content = readRoot(file);
+    assert.ok(content.includes('Ayik Loundry'), file + ' must use Ayik Loundry');
+    assert.ok(!/loundrey/i.test(content), file + ' must not contain leftover Loundrey');
+  }
+
+  const pkg = JSON.parse(readRoot('package.json'));
+  assert.equal(pkg.name, 'ayik-loundry');
+
+  const desktopCss = readRoot('tampilan-public/desktop-public.css');
+  assert.ok(desktopCss.includes('Ayik Loundry'));
+  assert.ok(!/loundrey/i.test(desktopCss));
+
+  const backendIdx = readRoot('backend/index.js');
+  assert.ok(backendIdx.includes('Ayik Loundry API is running'));
+  assert.ok(!/loundrey/i.test(backendIdx));
+});
+
+test('PR #9 CORS: allows new https://ayikloundry.vercel.app and keeps legacy https://ayikloundrey.vercel.app', async () => {
+  for (const origin of ['https://ayikloundry.vercel.app', 'https://ayikloundrey.vercel.app']) {
+    const res = await fetch(base + '/api/bootstrap', { headers: { Origin: origin } });
+    assert.equal(res.status, 200);
+    assert.equal(res.headers.get('access-control-allow-origin'), origin);
+  }
 });
