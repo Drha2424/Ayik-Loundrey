@@ -60,6 +60,7 @@ enum OrderStatus {
   Dicuci
   Disetrika
   Siap_Diambil @map("Siap Diambil")
+  Diambil
 }
 
 model AppSetting {

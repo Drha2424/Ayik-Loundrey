@@ -6,20 +6,23 @@ export const STATUS_TO_LABEL = {
   Diterima: 'Diterima',
   Dicuci: 'Dicuci',
   Disetrika: 'Disetrika',
-  Siap_Diambil: 'Siap Diambil'
+  Siap_Diambil: 'Siap Diambil',
+  Diambil: 'Diambil'
 };
 
-// Alur status disederhanakan menjadi 3 tahap. Enum Postgres tetap aditif (nilai lama tidak dihapus).
-export const ORDER_STATUS_LABELS = ['Diterima', 'Diproses', 'Selesai'];
+// 4 tahap status aktif admin: Diterima, Diproses, Selesai, Diambil (tombol "Sudah Diambil").
+// Enum Postgres tetap aditif (nilai lama tidak dihapus).
+export const ORDER_STATUS_LABELS = ['Diterima', 'Diproses', 'Selesai', 'Diambil'];
 
 // Status lama dari alur 5 tahap ditampilkan sebagai "Diproses" (tanpa mengubah baris di DB).
 const LEGACY_IN_PROGRESS = new Set(['Dicuci', 'Disetrika', 'Siap Diambil', 'Siap_Diambil']);
 
-// Input hanya menerima 3 status aktif.
+// Input menerima 4 status aktif.
 const LABEL_TO_STATUS = {
   diterima: 'Diterima',
   diproses: 'Diproses',
-  selesai: 'Selesai'
+  selesai: 'Selesai',
+  diambil: 'Diambil'
 };
 
 /** Ubah input status menjadi nama enum Prisma, atau null jika tidak valid / status lama. */

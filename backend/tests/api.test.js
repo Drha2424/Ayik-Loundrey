@@ -76,7 +76,11 @@ prisma.paket.findUnique = async ({ where }) => paket.find((p) => p.id_paket === 
 prisma.layanan.findUnique = async ({ where }) => layanan.find((l) => l.id_layanan === where.id_layanan) ?? null;
 prisma.orderan.findMany = async (args) => {
   calls.orderanFindMany.push(args);
-  const list = [...orders].sort((a, b) => b.waktu_masuk - a.waktu_masuk || b.id_orderan - a.id_orderan);
+  let list = [...orders];
+  if (args && args.where && args.where.status && args.where.status.not) {
+    list = list.filter((o) => o.status !== args.where.status.not);
+  }
+  list.sort((a, b) => b.waktu_masuk - a.waktu_masuk || b.id_orderan - a.id_orderan);
   return list.map(withRel);
 };
 prisma.orderan.findUnique = async ({ where }) => {
@@ -560,19 +564,19 @@ test('static: no chevron next to public order price', () => {
   assert.equal(html.includes('sk-order-chevron'), false);
 });
 
-test('static: admin status select/filter only offer Diterima, Diproses, Selesai', () => {
+test('static: admin status select/filter offer Diterima, Diproses, Selesai, Diambil', () => {
   const html = readRoot('orderan.html');
   const selects = [...html.matchAll(/<select id="(status|status-filter)"[\s\S]*?<\/select>/g)];
   assert.equal(selects.length, 2);
   for (const m of selects) {
     const values = [...m[1] === undefined ? [] : m[0].matchAll(/<option value="([^"]*)"/g)].map((x) => x[1]).filter(Boolean);
-    for (const v of values) assert.ok(['Diterima', 'Diproses', 'Selesai'].includes(v), m[1] + ' has ' + v);
+    for (const v of values) assert.ok(['Diterima', 'Diproses', 'Selesai', 'Diambil'].includes(v), m[1] + ' has ' + v);
   }
   for (const legacy of ['Dicuci', 'Disetrika', 'Siap Diambil', '(lama)']) {
     assert.equal(html.includes(legacy), false, legacy);
   }
   const api = readRoot('js/api.js');
-  assert.ok(api.includes("const ORDER_STATUSES = ['Diterima', 'Diproses', 'Selesai'];"));
+  assert.ok(api.includes("const ORDER_STATUSES = ['Diterima', 'Diproses', 'Selesai', 'Diambil'];"));
   assert.ok(html.includes('ORDER_STATUSES.map'));
 });
 
@@ -911,4 +915,175 @@ test('PR #9 CORS: allows new https://ayikloundry.vercel.app and keeps legacy htt
     assert.equal(res.status, 200);
     assert.equal(res.headers.get('access-control-allow-origin'), origin);
   }
+});
+
+test('PR #10: status Diambil transitions two-way without altering total_harga, hidden in /api/bootstrap, visible in /api/orderan', async () => {
+  const t = await getToken();
+  const beforeBoot = await fetch(base + '/api/bootstrap');
+  const beforeEtag = beforeBoot.headers.get('etag');
+  const beforeJson = await beforeBoot.json();
+  assert.equal(beforeJson.data.orderan.length, 2);
+
+  // Mark order #1 as Diambil
+  const upd = await jsonReq('PUT', '/api/orderan/1', { status: 'Diambil' }, { Authorization: 'Bearer ' + t });
+  assert.equal(upd.res.status, 200);
+  assert.equal(upd.json.data.status, 'Diambil');
+  assert.equal(upd.json.data.total_harga, 14000);
+
+  // /api/bootstrap hides Diambil and changes ETag
+  const afterBoot = await fetch(base + '/api/bootstrap');
+  const afterEtag = afterBoot.headers.get('etag');
+  const afterJson = await afterBoot.json();
+  assert.notEqual(afterEtag, beforeEtag);
+  assert.equal(afterJson.data.orderan.length, 1);
+  assert.ok(afterJson.data.orderan.every((o) => o.status !== 'Diambil'));
+
+  // /api/orderan still returns all orders including Diambil
+  const allOrd = await jsonReq('GET', '/api/orderan');
+  assert.equal(allOrd.res.status, 200);
+  assert.equal(allOrd.json.data.length, 2);
+  assert.equal(allOrd.json.data.find((o) => o.id_orderan === 1).status, 'Diambil');
+
+  // Rollback from Diambil -> Selesai works cleanly
+  const back = await jsonReq('PUT', '/api/orderan/1', { status: 'Selesai' }, { Authorization: 'Bearer ' + t });
+  assert.equal(back.res.status, 200);
+  assert.equal(back.json.data.status, 'Selesai');
+  assert.equal(back.json.data.total_harga, 14000);
+});
+
+test('PR #10: GET /api/orderan/rekap requires auth, computes WITA month boundaries, filters year/month, and includes Diambil revenue', async () => {
+  const unauth = await jsonReq('GET', '/api/orderan/rekap');
+  assert.equal(unauth.res.status, 403);
+
+  const t = await getToken();
+  // Add an order at 2026-11-30T17:00:00Z -> 2026-12-01 01:00 WITA (must count in December 2026, NOT November!)
+  orders.push({
+    id_orderan: 3,
+    nama_pelanggan: 'Wita Boundary',
+    berat_laundry: 4,
+    id_layanan: 1,
+    id_paket: 1,
+    status: 'Diambil',
+    waktu_masuk: new Date('2026-11-30T17:00:00Z'),
+    estimasi_selesai: new Date('2026-12-03T17:00:00Z'),
+    total_harga: 28000
+  });
+  // Add an order in January 2026
+  orders.push({
+    id_orderan: 4,
+    nama_pelanggan: 'Januari Test',
+    berat_laundry: 1,
+    id_layanan: 1,
+    id_paket: 1,
+    status: 'Selesai',
+    waktu_masuk: new Date('2026-01-15T04:00:00Z'),
+    estimasi_selesai: new Date('2026-01-18T04:00:00Z'),
+    total_harga: 7000
+  });
+
+  // Filter December 2026
+  const dec = await jsonReq('GET', '/api/orderan/rekap?year=2026&month=12', undefined, { Authorization: 'Bearer ' + t });
+  assert.equal(dec.res.status, 200);
+  assert.match(dec.res.headers.get('cache-control') || '', /no-store/);
+  assert.equal(dec.json.data.summary.total_pendapatan_semua, 79000);
+  assert.equal(dec.json.data.summary.total_pesanan_semua, 4);
+  assert.equal(dec.json.data.summary.total_pendapatan_periode, 72000);
+  assert.equal(dec.json.data.summary.total_pesanan_periode, 3);
+  assert.equal(dec.json.data.summary.diambil_periode, 1);
+  assert.equal(dec.json.data.monthly.length, 12);
+  assert.equal(dec.json.data.monthly[0].pendapatan, 7000);   // Jan
+  assert.equal(dec.json.data.monthly[10].pendapatan, 0);     // Nov (boundary order is in Dec WITA!)
+  assert.equal(dec.json.data.monthly[11].pendapatan, 72000); // Dec
+
+  // Filter year=all
+  const all = await jsonReq('GET', '/api/orderan/rekap?year=all&month=all', undefined, { Authorization: 'Bearer ' + t });
+  assert.equal(all.res.status, 200);
+  assert.equal(all.json.data.summary.total_pendapatan_periode, 79000);
+  assert.equal(all.json.data.orders.length, 4);
+
+  // Invalid month rejected
+  const bad = await jsonReq('GET', '/api/orderan/rekap?year=2026&month=13', undefined, { Authorization: 'Bearer ' + t });
+  assert.equal(bad.res.status, 400);
+});
+
+test('PR #10: js/export.js generates UTF-8 BOM CSV with formula neutralization and valid OOXML XLSX with Total Pendapatan', async () => {
+  const { pathToFileURL } = await import('node:url');
+  await import(pathToFileURL(path.join(ROOT, 'js/export.js')).href);
+  const exporter = globalThis.AyikExport;
+
+  const sample = [
+    {
+      id_orderan: 1,
+      nama_pelanggan: '=HYPERLINK("evil")',
+      berat_laundry: 2,
+      status: 'Diambil',
+      waktu_masuk: '2026-12-01T02:00:00Z',
+      total_harga: 14000,
+      layanan: { nama_layanan: 'Cuci Setrika' },
+      paket: { nama_paket: 'Normal' }
+    },
+    {
+      id_orderan: 2,
+      nama_pelanggan: 'Sari, Kuta',
+      berat_laundry: 3,
+      status: 'Selesai',
+      waktu_masuk: '2026-12-03T02:00:00Z',
+      total_harga: 30000,
+      layanan: { nama_layanan: 'Lain Lain' },
+      paket: { nama_paket: 'Express' }
+    }
+  ];
+
+  const csv = exporter.buildCsvContent(sample, { periodLabel: 'Desember 2026' });
+  assert.ok(csv.startsWith('\uFEFF'), 'CSV must start with UTF-8 BOM');
+  assert.ok(csv.includes('Nama Pelanggan'));
+  assert.ok(csv.includes("'="), 'CSV must neutralize leading = formula injection');
+  assert.ok(csv.includes('"Sari, Kuta"'));
+  assert.ok(csv.includes('Sudah Diambil'));
+  assert.ok(csv.includes('Total Pendapatan,44000'));
+
+  const xlsx = exporter.buildXlsxUint8Array(sample, { periodLabel: 'Desember 2026' });
+  assert.ok(xlsx instanceof Uint8Array && xlsx.length > 500);
+  // ZIP local file header magic bytes: PK\x03\x04
+  assert.equal(xlsx[0], 0x50);
+  assert.equal(xlsx[1], 0x4b);
+  assert.equal(xlsx[2], 0x03);
+  assert.equal(xlsx[3], 0x04);
+  const text = Buffer.from(xlsx).toString('utf8');
+  assert.ok(text.includes('xl/worksheets/sheet1.xml'));
+  assert.ok(text.includes('Total Pendapatan'));
+  assert.ok(text.includes('44000'));
+  assert.ok(text.includes('Sudah Diambil'));
+});
+
+test('static: PR #10 wires Diambil button, public BroadcastChannel removal, Riwayat & Rekap page/nav, Dashboard revenue card, and /riwayat route', () => {
+  const schema = readRoot('backend/prisma/schema.prisma');
+  const apiJs = readRoot('js/api.js');
+  const pubApp = readRoot('tampilan-public/app.js');
+  const dashHtml = readRoot('dashboard.html');
+  const orderanHtml = readRoot('orderan.html');
+  const riwayatHtml = readRoot('riwayat.html');
+  const css = readRoot('css/style.css');
+  const vercelCfg = JSON.parse(readRoot('vercel.json'));
+
+  assert.ok(schema.includes('Diambil'));
+  assert.ok(apiJs.includes("'Diambil'") && apiJs.includes('Sudah Diambil'));
+  assert.ok(pubApp.includes("normalizeStatus(o.status) !== 'Diambil'"));
+  assert.ok(pubApp.includes("if (nextNorm === 'Diambil')"));
+
+  assert.ok(orderanHtml.includes('<option value="Diambil">Sudah Diambil</option>'));
+  assert.ok(dashHtml.includes('id="total-pendapatan-bulan"') && dashHtml.includes('href="riwayat.html"'));
+
+  for (const adminPage of ['dashboard.html', 'orderan.html', 'layanan.html', 'paket.html', 'riwayat.html']) {
+    const content = readRoot(adminPage);
+    assert.ok(content.includes('href="riwayat.html"'), adminPage + ' missing Riwayat & Rekap nav link');
+    assert.ok(content.includes('ayik_admin_theme'), adminPage + ' missing anti-FOUC theme script');
+  }
+
+  assert.ok(riwayatHtml.includes('id="btn-export-xlsx"') && riwayatHtml.includes('id="btn-export-csv"'));
+  assert.ok(riwayatHtml.includes('id="filter-year"') && riwayatHtml.includes('id="filter-month"'));
+  assert.ok(riwayatHtml.includes('id="monthly-chart-container"') && riwayatHtml.includes('/orderan/rekap'));
+  assert.ok(css.includes('.status-btn-diambil.is-active') && css.includes('html[data-theme="light"] .status-btn-diambil.is-active'));
+  assert.ok(css.includes('--chart-bar:') && css.includes('html[data-theme="light"]'));
+  assert.ok(vercelCfg.routes.some((r) => r.src === '/riwayat' && r.dest === '/riwayat.html'));
 });

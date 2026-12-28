@@ -335,7 +335,7 @@ function renderAll() {
 function applyData(data) {
     state.paket = Array.isArray(data.paket) ? data.paket : [];
     state.layanan = Array.isArray(data.layanan) ? data.layanan : [];
-    state.orderan = Array.isArray(data.orderan) ? data.orderan : [];
+    state.orderan = Array.isArray(data.orderan) ? data.orderan.filter((o) => normalizeStatus(o.status) !== 'Diambil') : [];
     state.whatsapp_number = typeof data.whatsapp_number === 'string' && /^\d{10,15}$/.test(data.whatsapp_number)
         ? data.whatsapp_number
         : DEFAULT_WA_NUMBER;
@@ -568,10 +568,15 @@ window.addEventListener('online', throttledRefresh);
 const onAdminMutation = (event) => {
     const msg = event && event.data ? event.data : null;
     if (msg && msg.resource === 'orderan' && msg.id != null && msg.status && state.loaded) {
-        const target = state.orderan.find((o) => Number(o.id_orderan) === Number(msg.id));
-        if (target && normalizeStatus(target.status) !== normalizeStatus(msg.status)) {
-            target.status = msg.status;
+        const nextNorm = normalizeStatus(msg.status);
+        const idx = state.orderan.findIndex((o) => Number(o.id_orderan) === Number(msg.id));
+        if (idx !== -1) {
             const prevScroll = els.orderan.scrollTop;
+            if (nextNorm === 'Diambil') {
+                state.orderan.splice(idx, 1);
+            } else if (normalizeStatus(state.orderan[idx].status) !== nextNorm) {
+                state.orderan[idx].status = msg.status;
+            }
             renderOrderan();
             refreshIcons();
             if (prevScroll) {

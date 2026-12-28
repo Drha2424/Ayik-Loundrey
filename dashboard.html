@@ -35,6 +35,7 @@
     <nav class="m-tabbar" aria-label="Navigasi admin">
         <a href="dashboard.html" class="m-tab active" aria-current="page"><i data-lucide="layout-dashboard" aria-hidden="true"></i><span>Dashboard</span></a>
         <a href="orderan.html" class="m-tab"><i data-lucide="shopping-bag" aria-hidden="true"></i><span>Orderan</span></a>
+        <a href="riwayat.html" class="m-tab"><i data-lucide="bar-chart-3" aria-hidden="true"></i><span>Riwayat</span></a>
         <a href="layanan.html" class="m-tab"><i data-lucide="layers" aria-hidden="true"></i><span>Layanan</span></a>
         <a href="paket.html" class="m-tab"><i data-lucide="package" aria-hidden="true"></i><span>Paket</span></a>
     </nav>
@@ -46,6 +47,7 @@
             <ul class="nav-links">
                 <li class="nav-item"><a href="dashboard.html" class="nav-link active" aria-current="page"><i data-lucide="layout-dashboard"></i> Dashboard</a></li>
                 <li class="nav-item"><a href="orderan.html" class="nav-link"><i data-lucide="shopping-bag"></i> Data Orderan</a></li>
+                <li class="nav-item"><a href="riwayat.html" class="nav-link"><i data-lucide="bar-chart-3"></i> Riwayat &amp; Rekap</a></li>
                 <li class="nav-item"><a href="layanan.html" class="nav-link"><i data-lucide="layers"></i> Master Layanan</a></li>
                 <li class="nav-item"><a href="paket.html" class="nav-link"><i data-lucide="package"></i> Master Paket</a></li>
             </ul>
@@ -82,6 +84,14 @@
                 <div class="glass-card">
                     <div style="color: var(--text-muted); margin-bottom: 0.5rem">Total Orderan Aktif</div>
                     <h2 id="total-orderan" style="font-size: 2.5rem; color: var(--primary)"><span class="sk sk-stat-value" aria-hidden="true"></span></h2>
+                </div>
+                <div class="glass-card stat-revenue-card">
+                    <div style="color: var(--text-muted); margin-bottom: 0.5rem">Pendapatan Bulan Ini</div>
+                    <h2 id="total-pendapatan-bulan" class="stat-revenue-value"><span class="sk sk-stat-value" aria-hidden="true"></span></h2>
+                    <div class="stat-revenue-foot">
+                        <span id="total-pendapatan-sub" class="stat-sub">Memuat…</span>
+                        <a href="riwayat.html" class="stat-link">Riwayat &amp; Rekap <i data-lucide="arrow-right" aria-hidden="true"></i></a>
+                    </div>
                 </div>
             </div>
 
@@ -172,6 +182,21 @@
             document.getElementById('total-layanan').textContent = layanan.length;
             document.getElementById('total-paket').textContent = paket.length;
             document.getElementById('total-orderan').textContent = orderan.filter(o => isActiveStatus(o.status)).length;
+            const nowFmt = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Makassar', year: 'numeric', month: '2-digit' });
+            const currentYm = nowFmt.format(new Date());
+            let monthRev = 0;
+            let monthCount = 0;
+            for (const o of orderan) {
+                const d = o.waktu_masuk ? new Date(o.waktu_masuk) : null;
+                if (d && !Number.isNaN(d.getTime()) && nowFmt.format(d) === currentYm) {
+                    monthRev += Number(o.total_harga) || 0;
+                    monthCount += 1;
+                }
+            }
+            const revEl = document.getElementById('total-pendapatan-bulan');
+            const subEl = document.getElementById('total-pendapatan-sub');
+            if (revEl) revEl.textContent = formatRupiah(monthRev);
+            if (subEl) subEl.textContent = monthCount + ' pesanan bulan ini';
             renderWhatsappSetting(data.whatsapp_number);
 
             const recent = [...orderan]
@@ -192,23 +217,35 @@
                 '</tr>').join('');
         }
 
-        function loadDashboard(fresh = false) {
+        async function loadDashboard(fresh = false) {
             hideErrorBanner(banner);
-            return loadResource('bootstrap', '/bootstrap', {
-                fresh,
-                onData: (data) => renderDashboard(data),
-                onError: (err, meta) => {
-                    if (!meta.hasCache) {
-                        ['total-layanan', 'total-paket', 'total-orderan'].forEach(id => { document.getElementById(id).textContent = '-'; });
-                        tbody.innerHTML = '<tr><td colspan="4" style="text-align:center">Data gagal dimuat</td></tr>';
-                        tbody.removeAttribute('aria-busy');
-                    }
-                    showErrorBanner(banner, meta.hasCache
-                        ? 'Tidak dapat memperbarui data. Menampilkan data terakhir yang tersimpan.'
-                        : 'Gagal memuat data dashboard. ' + err.message, () => loadDashboard(true),
-                        meta.hasCache ? {} : { tbody, cols: 4, title: 'Gagal memuat data dashboard' });
+            const cached = !fresh ? readCache('dashboard_full') : null;
+            if (cached) renderDashboard(cached);
+            const suffix = fresh ? '?fresh=1' : '';
+            try {
+                const [bootRes, ordRes] = await Promise.all([
+                    fetchAPI('/bootstrap' + suffix),
+                    fetchAPI('/orderan' + suffix)
+                ]);
+                const boot = bootRes && bootRes.data ? bootRes.data : {};
+                const fullOrders = ordRes && Array.isArray(ordRes.data) ? ordRes.data : (boot.orderan || []);
+                const merged = { ...boot, orderan: fullOrders };
+                writeCache('dashboard_full', merged);
+                renderDashboard(merged);
+            } catch (err) {
+                if (!cached) {
+                    ['total-layanan', 'total-paket', 'total-orderan', 'total-pendapatan-bulan'].forEach(id => {
+                        const el = document.getElementById(id);
+                        if (el) el.textContent = '-';
+                    });
+                    tbody.innerHTML = '<tr><td colspan="4" style="text-align:center">Data gagal dimuat</td></tr>';
+                    tbody.removeAttribute('aria-busy');
                 }
-            });
+                showErrorBanner(banner, cached
+                    ? 'Tidak dapat memperbarui data. Menampilkan data terakhir yang tersimpan.'
+                    : 'Gagal memuat data dashboard. ' + err.message, () => loadDashboard(true),
+                    cached ? {} : { tbody, cols: 4, title: 'Gagal memuat data dashboard' });
+            }
         }
 
         tbody.addEventListener('click', async (e) => {
@@ -235,7 +272,7 @@
                 item.status = updated ? updated.status : nextStatus;
                 pendingStatusIds.delete(id);
                 invalidateAfterMutation('orderan', { id, status: item.status });
-                writeCache('bootstrap', dashboardData);
+                writeCache('dashboard_full', dashboardData);
                 renderDashboard(dashboardData);
             } catch (err) {
                 item.status = prevStatus;
@@ -265,7 +302,7 @@
                     const saved = res && res.data && res.data.whatsapp_number ? res.data.whatsapp_number : raw;
                     if (dashboardData) {
                         dashboardData.whatsapp_number = saved;
-                        writeCache('bootstrap', dashboardData);
+                        writeCache('dashboard_full', dashboardData);
                     }
                     if (waInput) waInput.value = saved;
                     renderWhatsappSetting(saved);
