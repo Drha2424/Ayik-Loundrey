@@ -71,7 +71,7 @@ const statusBadgeHtml = (status) => {
     return '<span class="status-badge ' + statusClass(label) + '">' + escapeHtml(label) + '</span>';
 };
 
-const statusSwitchHtml = (id, status) => {
+const statusSwitchHtml = (id, status, busy = false) => {
     const active = normalizeStatus(status);
     const idAttr = escapeHtml(id);
     const buttons = ORDER_STATUSES.map((st) => {
@@ -79,9 +79,9 @@ const statusSwitchHtml = (id, status) => {
         const isActive = active === st;
         return '<button type="button" class="status-btn status-btn-' + key + (isActive ? ' is-active' : '') + '"' +
             ' data-action="set-status" data-id="' + idAttr + '" data-status="' + st + '"' +
-            ' aria-pressed="' + (isActive ? 'true' : 'false') + '">' + st + '</button>';
+            ' aria-pressed="' + (isActive ? 'true' : 'false') + '"' + (busy ? ' disabled' : '') + '>' + st + '</button>';
     }).join('');
-    return '<div class="status-switch" role="group" aria-label="Status orderan #' + idAttr + '" data-order-id="' + idAttr + '">' + buttons + '</div>';
+    return '<div class="status-switch' + (busy ? ' is-busy' : '') + '" role="group" aria-label="Status orderan #' + idAttr + '" data-order-id="' + idAttr + '">' + buttons + '</div>';
 };
 
 const applyStatusSwitchVisual = (group, targetStatus) => {
@@ -237,7 +237,7 @@ const loadResource = async (name, endpoint, options = {}) => {
 const SYNC_CHANNEL = 'ayik_loundrey_updates';
 const DATA_VERSION_KEY = 'ayik_data_version';
 
-const notifyPublicUpdate = (resource) => {
+const notifyPublicUpdate = (resource, detail = null) => {
     const stamp = String(Date.now());
     try {
         // storage event terkirim ke tab lain di origin yang sama
@@ -246,16 +246,18 @@ const notifyPublicUpdate = (resource) => {
     if (typeof BroadcastChannel === 'function') {
         try {
             const channel = new BroadcastChannel(SYNC_CHANNEL);
-            channel.postMessage({ type: 'mutation', resource: resource || null, at: stamp });
+            const payload = { type: 'mutation', resource: resource || null, at: stamp };
+            if (detail && typeof detail === 'object') Object.assign(payload, detail);
+            channel.postMessage(payload);
             channel.close();
         } catch (e) { /* abaikan */ }
     }
 };
 
 /** Setelah mutasi admin: bersihkan cache terkait & beri tahu halaman publik. Pemanggil lalu memuat ulang dengan fresh=1. */
-const invalidateAfterMutation = (resource) => {
+const invalidateAfterMutation = (resource, detail = null) => {
     clearDataCache();
-    notifyPublicUpdate(resource);
+    notifyPublicUpdate(resource, detail);
 };
 
 // ---------------------------------------------------------------------------
