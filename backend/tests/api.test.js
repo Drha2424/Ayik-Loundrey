@@ -657,3 +657,33 @@ test('static: js/api.js persists theme toggle & syncs across tabs; public page u
   assert.equal(pubHtml.includes('ayik_admin_theme'), false);
   assert.equal(pubHtml.includes('data-theme-toggle'), false);
 });
+
+test('static: public page loads desktop-public.css after skeleton.css with 3 responsive wrappers', () => {
+  const html = readRoot('tampilan-public/index.html');
+  const skelIdx = html.indexOf('href="skeleton.css"');
+  const deskIdx = html.indexOf('href="desktop-public.css"');
+  assert.ok(skelIdx !== -1 && deskIdx !== -1 && deskIdx > skelIdx, 'desktop-public.css must load after skeleton.css');
+  assert.ok(html.includes('class="app-wrapper public-shell"'));
+  assert.ok(html.includes('class="public-col-left"'));
+  assert.ok(html.includes('class="public-col-right"'));
+  assert.ok(html.includes('class="public-col-left-bottom"'));
+  assert.ok(html.includes('id="orderan-count"'));
+  const appJs = readRoot('tampilan-public/app.js');
+  assert.ok(appJs.includes("orderanCount: document.getElementById('orderan-count')"));
+  assert.ok(appJs.includes('if (els.orderanCount) els.orderanCount.hidden = true;'));
+  // Pastikan semua ID lama tetap utuh
+  for (const id of ['paket-container', 'layanan-container', 'orderan-container', 'order-search', 'orderan-hint', 'error-banner', 'btn-lihat-pesanan']) {
+    assert.ok(html.includes('id="' + id + '"'), 'missing id ' + id);
+  }
+});
+
+test('static: desktop-public.css covers 1-viewport desktop lock, short-window guard, tablet & mobile', () => {
+  const css = readRoot('tampilan-public/desktop-public.css');
+  assert.ok(/\.public-col-left,\s*\.public-col-right,\s*\.public-col-left-bottom\s*\{\s*display:\s*contents;\s*\}/.test(css));
+  assert.ok(css.includes('@media (min-width: 768px) and (max-width: 1023.98px)'));
+  assert.ok(css.includes('@media (min-width: 1024px)'));
+  assert.ok(css.includes('@media (min-width: 1024px) and (min-height: 640px)'));
+  assert.ok(css.includes('height: 100dvh;'));
+  assert.ok(css.includes('@media (min-width: 1024px) and (max-height: 639px)'));
+  assert.ok(css.includes('@media (min-width: 1024px) and (max-width: 1199.98px)'));
+});
