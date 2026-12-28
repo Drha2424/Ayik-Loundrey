@@ -161,6 +161,7 @@
         }
 
         let dashboardData = null;
+        const pendingStatusIds = new Set();
 
         function renderDashboard(data) {
             dashboardData = data;
@@ -187,7 +188,7 @@
                 '<td class="col-pelanggan" style="font-weight: 500">' + escapeHtml(o.nama_pelanggan) + '</td>' +
                 '<td class="col-layanan">' + escapeHtml(o.layanan ? o.layanan.nama_layanan : '-') + ' - ' + escapeHtml(o.paket ? o.paket.nama_paket : '-') + '</td>' +
                 '<td class="col-harga">' + escapeHtml(formatRupiah(o.total_harga)) + '</td>' +
-                '<td class="col-status">' + statusSwitchHtml(o.id_orderan, o.status) + '</td>' +
+                '<td class="col-status">' + statusSwitchHtml(o.id_orderan, o.status, pendingStatusIds.has(Number(o.id_orderan))) + '</td>' +
                 '</tr>').join('');
         }
 
@@ -219,11 +220,12 @@
             if (!item) return;
             const prevStatus = normalizeStatus(item.status);
             if (!ORDER_STATUSES.includes(nextStatus) || prevStatus === nextStatus) return;
-            const group = btn.closest('.status-switch');
-            if (group && group.classList.contains('is-busy')) return;
+            if (pendingStatusIds.has(id)) return;
             hideErrorBanner(banner);
-            applyStatusSwitchVisual(group, nextStatus);
-            setStatusSwitchBusy(group, true);
+            // Optimistic UI: ubah status & stat lokal secara instan (<50ms)
+            pendingStatusIds.add(id);
+            item.status = nextStatus;
+            renderDashboard(dashboardData);
             try {
                 const res = await fetchAPI('/orderan/' + encodeURIComponent(id), {
                     method: 'PUT',
@@ -231,12 +233,14 @@
                 });
                 const updated = res && res.data ? res.data : null;
                 item.status = updated ? updated.status : nextStatus;
-                invalidateAfterMutation('orderan');
+                pendingStatusIds.delete(id);
+                invalidateAfterMutation('orderan', { id, status: item.status });
                 writeCache('bootstrap', dashboardData);
                 renderDashboard(dashboardData);
             } catch (err) {
-                applyStatusSwitchVisual(group, prevStatus);
-                setStatusSwitchBusy(group, false);
+                item.status = prevStatus;
+                pendingStatusIds.delete(id);
+                renderDashboard(dashboardData);
                 showErrorBanner(banner, 'Gagal mengubah status orderan #' + id + '. ' + err.message);
             }
         });

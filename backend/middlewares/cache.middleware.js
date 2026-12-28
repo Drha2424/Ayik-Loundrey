@@ -11,7 +11,7 @@ export const publicCacheHeaders = (req, res, next) => {
   if (hasAuth || fresh) {
     res.set('Cache-Control', 'private, no-store');
   } else {
-    res.set('Cache-Control', 'public, s-maxage=5, stale-while-revalidate=15');
+    res.set('Cache-Control', 'public, s-maxage=1, stale-while-revalidate=3');
     res.vary('Authorization');
   }
   next();

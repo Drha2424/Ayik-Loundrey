@@ -159,7 +159,7 @@ test('existing list endpoints still work', async () => {
 test('public GET cache headers: CDN cacheable without auth', async () => {
   for (const p of ['/api/bootstrap', '/api/paket', '/api/layanan', '/api/orderan']) {
     const res = await fetch(base + p);
-    assert.equal(res.headers.get('cache-control'), 'public, s-maxage=5, stale-while-revalidate=15', p);
+    assert.equal(res.headers.get('cache-control'), 'public, s-maxage=1, stale-while-revalidate=3', p);
     assert.equal(res.headers.get('vary')?.includes('Authorization'), true, p);
   }
 });
@@ -516,7 +516,7 @@ test('GET /api/bootstrap ETag is deterministic SHA-1 of data and If-None-Match r
   const nm = await fetch(base + '/api/bootstrap', { headers: { 'If-None-Match': etag } });
   assert.equal(nm.status, 304);
   assert.equal(nm.headers.get('etag'), etag);
-  assert.equal(nm.headers.get('cache-control'), 'public, s-maxage=5, stale-while-revalidate=15');
+  assert.equal(nm.headers.get('cache-control'), 'public, s-maxage=1, stale-while-revalidate=3');
   const vary = (nm.headers.get('vary') || '').toLowerCase();
   assert.ok(vary.includes('authorization') && vary.includes('origin'), 'Vary: ' + nm.headers.get('vary'));
   assert.equal(await nm.text(), '');
@@ -536,7 +536,7 @@ test('GET /api/bootstrap ETag is deterministic SHA-1 of data and If-None-Match r
 
 test('bootstrap cache header tuned to s-maxage=5, stale-while-revalidate=15; bypass stays private', async () => {
   const res = await fetch(base + '/api/bootstrap', { headers: { Origin: 'https://ayikloundrey.vercel.app' } });
-  assert.equal(res.headers.get('cache-control'), 'public, s-maxage=5, stale-while-revalidate=15');
+  assert.equal(res.headers.get('cache-control'), 'public, s-maxage=1, stale-while-revalidate=3');
   const vary = (res.headers.get('vary') || '').split(',').map((v) => v.trim().toLowerCase());
   assert.ok(vary.includes('origin') && vary.includes('authorization'));
   const fresh = await fetch(base + '/api/bootstrap?fresh=1');
@@ -587,7 +587,7 @@ test('static: admin broadcasts mutations and public auto-updates silently', () =
   assert.ok(api.includes("BroadcastChannel(SYNC_CHANNEL)") || api.includes("BroadcastChannel('ayik_loundrey_updates')"));
   assert.ok(api.includes("'ayik_loundrey_updates'"));
   assert.ok(api.includes("'ayik_data_version'"));
-  assert.ok(/const invalidateAfterMutation = \(resource\) => \{\s*clearDataCache\(\);\s*notifyPublicUpdate/.test(api));
+  assert.ok(/const invalidateAfterMutation = \(resource(?:, detail = null)?\) => \{\s*clearDataCache\(\);\s*notifyPublicUpdate/.test(api));
 
   const app = readRoot('tampilan-public/app.js');
   assert.ok(app.includes("'ayik_loundrey_updates'"));
@@ -595,7 +595,7 @@ test('static: admin broadcasts mutations and public auto-updates silently', () =
   assert.ok(app.includes('BroadcastChannel'));
   assert.ok(app.includes("addEventListener('storage'"));
   assert.ok(app.includes("document.visibilityState === 'visible'"));
-  assert.ok(app.includes('POLL_INTERVAL_MS = 6000'));
+  assert.ok(app.includes('POLL_INTERVAL_MS = 2000'));
   assert.ok(app.includes("window.addEventListener('focus'"));
   assert.ok(app.includes("window.addEventListener('online'"));
   assert.ok(app.includes("addEventListener('visibilitychange'"));
@@ -734,14 +734,14 @@ test('static: admin orderan & dashboard render 1-click 3-status buttons with dar
   assert.ok(apiJs.includes('const applyStatusSwitchVisual ='));
   assert.ok(apiJs.includes('const setStatusSwitchBusy ='));
 
-  assert.ok(orderanHtml.includes('statusSwitchHtml(item.id_orderan, item.status)'));
+  assert.ok(orderanHtml.includes('statusSwitchHtml(item.id_orderan, item.status'));
   assert.ok(orderanHtml.includes('quickUpdateStatus('));
-  assert.ok(orderanHtml.includes("invalidateAfterMutation('orderan')"));
+  assert.ok(orderanHtml.includes("invalidateAfterMutation('orderan'"));
   assert.ok(orderanHtml.includes('class="col-status"'));
 
-  assert.ok(dashHtml.includes('statusSwitchHtml(o.id_orderan, o.status)'));
+  assert.ok(dashHtml.includes('statusSwitchHtml(o.id_orderan, o.status'));
   assert.ok(dashHtml.includes('button[data-action="set-status"]'));
-  assert.ok(dashHtml.includes("invalidateAfterMutation('orderan')"));
+  assert.ok(dashHtml.includes("invalidateAfterMutation('orderan'"));
   assert.ok(dashHtml.includes('class="col-status"'));
 
   assert.ok(css.includes('.status-switch'));
@@ -845,4 +845,35 @@ test('GET/PUT /api/settings/whatsapp: public read, auth-guarded normalized updat
   const bootAfterJson = await bootAfter.json();
   assert.equal(bootAfterJson.data.whatsapp_number, '6281299998888');
   assert.notEqual(bootAfter.headers.get('etag'), etagBefore);
+});
+
+test('static: PR #8 fast status sync (optimistic UI + instant BC patch + 2s poll + 1s CDN cache) & clean desktop buttons', () => {
+  const apiJs = readRoot('js/api.js');
+  const orderanHtml = readRoot('orderan.html');
+  const dashHtml = readRoot('dashboard.html');
+  const pubApp = readRoot('tampilan-public/app.js');
+  const pubHtml = readRoot('tampilan-public/index.html');
+  const pubCss = readRoot('tampilan-public/desktop-public.css');
+  const cacheMw = readRoot('backend/middlewares/cache.middleware.js');
+
+  assert.ok(cacheMw.includes('public, s-maxage=1, stale-while-revalidate=3'));
+  assert.ok(apiJs.includes('const notifyPublicUpdate = (resource, detail = null)'));
+  assert.ok(apiJs.includes('const invalidateAfterMutation = (resource, detail = null)'));
+
+  assert.ok(orderanHtml.includes('pendingStatusIds'));
+  assert.ok(orderanHtml.includes("invalidateAfterMutation('orderan', { id: orderId, status: item.status })"));
+  assert.ok(dashHtml.includes('pendingStatusIds'));
+  assert.ok(dashHtml.includes("invalidateAfterMutation('orderan', { id, status: item.status })"));
+
+  assert.ok(pubApp.includes('const POLL_INTERVAL_MS = 2000;'));
+  assert.ok(pubApp.includes("msg.resource === 'orderan' && msg.id != null && msg.status"));
+  assert.ok(pubApp.includes('silentRefresh({ fresh: true })'));
+
+  // Desktop topbar: ONLY Chat WhatsApp (no .topbar-status, no .topbar-maps)
+  assert.ok(pubHtml.includes('class="topbar-wa"'));
+  assert.ok(!pubHtml.includes('class="topbar-status"'), 'topbar-status should be removed from desktop topbar');
+  assert.ok(!pubHtml.includes('class="topbar-maps"'), 'topbar-maps should be removed from desktop topbar');
+  // Desktop map-card hides .btn-wa, while mobile/tablet (<1024px) still keeps both in .map-actions
+  assert.ok(pubHtml.includes('class="map-actions"') && pubHtml.includes('class="btn-wa"') && pubHtml.includes('class="btn-map"'));
+  assert.ok(pubCss.includes('.map-card .btn-wa { display: none; }'));
 });

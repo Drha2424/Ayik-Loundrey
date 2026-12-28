@@ -337,28 +337,34 @@
             if (btn.dataset.action === 'set-status' && item) quickUpdateStatus(item, btn.dataset.status, btn);
         });
 
+        const pendingStatusIds = new Set();
+
         async function quickUpdateStatus(item, nextStatus, btn) {
+            const orderId = Number(item.id_orderan);
             const prevStatus = normalizeStatus(item.status);
             if (!ORDER_STATUSES.includes(nextStatus) || prevStatus === nextStatus) return;
-            const group = btn.closest('.status-switch');
-            if (group && group.classList.contains('is-busy')) return;
+            if (pendingStatusIds.has(orderId)) return;
             hideErrorBanner(banner);
-            applyStatusSwitchVisual(group, nextStatus);
-            setStatusSwitchBusy(group, true);
+            // Optimistic UI: ubah status di memori + render tombol/filter secara instan (<50ms)
+            pendingStatusIds.add(orderId);
+            item.status = nextStatus;
+            renderTable();
             try {
-                const res = await fetchAPI('/orderan/' + encodeURIComponent(item.id_orderan), {
+                const res = await fetchAPI('/orderan/' + encodeURIComponent(orderId), {
                     method: 'PUT',
                     body: JSON.stringify({ status: nextStatus })
                 });
                 const updated = res && res.data ? res.data : null;
                 item.status = updated ? updated.status : nextStatus;
-                invalidateAfterMutation('orderan');
+                pendingStatusIds.delete(orderId);
+                invalidateAfterMutation('orderan', { id: orderId, status: item.status });
                 writeCache('orderan', orders);
                 renderTable();
             } catch (err) {
-                applyStatusSwitchVisual(group, prevStatus);
-                setStatusSwitchBusy(group, false);
-                showErrorBanner(banner, 'Gagal mengubah status orderan #' + item.id_orderan + '. ' + err.message);
+                item.status = prevStatus;
+                pendingStatusIds.delete(orderId);
+                renderTable();
+                showErrorBanner(banner, 'Gagal mengubah status orderan #' + orderId + '. ' + err.message);
             }
         }
 
@@ -404,7 +410,7 @@
                     '<td class="col-layanan">' + escapeHtml(layananNama || '-') + ' - ' + escapeHtml(item.paket ? item.paket.nama_paket : '-') + '</td>' +
                     '<td class="col-berat">' + escapeHtml(item.berat_laundry) + ' ' + unit + '</td>' +
                     '<td class="col-harga">' + escapeHtml(formatRupiah(item.total_harga)) + '</td>' +
-                    '<td class="col-status">' + statusSwitchHtml(item.id_orderan, item.status) + '</td>' +
+                    '<td class="col-status">' + statusSwitchHtml(item.id_orderan, item.status, pendingStatusIds.has(Number(item.id_orderan))) + '</td>' +
                     '<td class="col-aksi" style="text-align:right">' + actionButtons(item.id_orderan) + '</td>' +
                 '</tr>';
             }).join('');

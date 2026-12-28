@@ -412,7 +412,7 @@ function hideError() {
 // ---------------------------------------------------------------------------
 const SYNC_CHANNEL = 'ayik_loundrey_updates';
 const DATA_VERSION_KEY = 'ayik_data_version';
-const POLL_INTERVAL_MS = 6000;
+const POLL_INTERVAL_MS = 2000;
 const MIN_TRIGGER_GAP_MS = 1500;
 
 let inflight = null;
@@ -552,7 +552,7 @@ window.addEventListener('resize', syncOrderScroll);
 
 silentRefresh();
 
-// Polling ringan tiap 6 detik, hanya saat tab terlihat
+// Polling ringan tiap 2 detik, hanya saat tab terlihat (hemat bandwidth via If-None-Match / 304)
 setInterval(() => {
     if (document.visibilityState === 'visible') silentRefresh();
 }, POLL_INTERVAL_MS);
@@ -565,8 +565,22 @@ window.addEventListener('focus', throttledRefresh);
 window.addEventListener('online', throttledRefresh);
 
 // Sinkronisasi instan dari dashboard admin di perangkat yang sama
-const onAdminMutation = () => {
-    // ?fresh=1 agar tidak tertahan jendela cache CDN 5 detik
+const onAdminMutation = (event) => {
+    const msg = event && event.data ? event.data : null;
+    if (msg && msg.resource === 'orderan' && msg.id != null && msg.status && state.loaded) {
+        const target = state.orderan.find((o) => Number(o.id_orderan) === Number(msg.id));
+        if (target && normalizeStatus(target.status) !== normalizeStatus(msg.status)) {
+            target.status = msg.status;
+            const prevScroll = els.orderan.scrollTop;
+            renderOrderan();
+            refreshIcons();
+            if (prevScroll) {
+                els.orderan.scrollTop = prevScroll;
+                syncOrderScroll();
+            }
+        }
+    }
+    // ?fresh=1 agar bypass cache CDN dan menyinkronkan data penuh dari server
     silentRefresh({ fresh: true });
 };
 

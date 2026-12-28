@@ -409,8 +409,9 @@
   .map-info h4 svg, .map-info h4 i { color: #1d4ed8; }
   .map-info p { margin: 0; font-size: 0.8rem; color: #1e293b; }
   .map-actions { display: inline-flex; align-items: center; gap: 8px; }
-  .btn-wa { width: auto; padding: 0.58rem 0.95rem; min-height: 40px; font-size: 0.82rem; }
-  .btn-map, .map-actions .btn-map { width: auto; padding: 0.58rem 0.95rem; min-height: 40px; font-size: 0.82rem; white-space: nowrap; background: #2563eb; }
+  /* Desktop: tombol Chat WhatsApp sudah ada di top bar, kartu Lokasi cukup Buka Google Maps agar alamat lega */
+  .map-card .btn-wa { display: none; }
+  .btn-map, .map-actions .btn-map { width: auto; padding: 0.6rem 1.1rem; min-height: 40px; font-size: 0.84rem; white-space: nowrap; background: #2563eb; }
   .map-bg { width: 96px !important; height: 96px !important; right: -14px; bottom: -22px; }
 
   /* ---------- Panel Cek Pesanan ---------- */
@@ -504,9 +505,6 @@
 
 /* Desktop sempit 1024–1199px */
 @media (min-width: 1024px) and (max-width: 1199.98px) {
-  .topbar-status { display: none; }
-  .map-actions { flex-direction: column; align-items: stretch; gap: 6px; }
-  .btn-wa, .map-actions .btn-map { min-height: 34px; padding: 0.42rem 0.8rem; font-size: 0.78rem; }
   .hero-card { padding: 16px 18px; gap: 14px; }
   .hero-sub { font-size: 0.8rem; }
   /* Lokasi tetap horizontal (tombol di kanan) agar strip tidak jadi tinggi & menabrak Layanan */
