@@ -1,0 +1,258 @@
+/* ==========================================================================
+   Skeleton loading, error banner, toolbar, pagination & mobile nav (Admin)
+   File modular: UI/UX dapat menimpa gaya di sini tanpa mengubah logika JS.
+   ========================================================================== */
+
+:root {
+  --skeleton-base: rgba(148, 163, 184, 0.18);
+  --skeleton-highlight: rgba(148, 163, 184, 0.34);
+}
+
+@keyframes skeletonShimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+.skeleton {
+  display: block;
+  border-radius: 6px;
+  background: linear-gradient(90deg, var(--skeleton-base) 25%, var(--skeleton-highlight) 50%, var(--skeleton-base) 75%);
+  background-size: 200% 100%;
+  animation: skeletonShimmer 1.4s ease-in-out infinite;
+}
+
+.skeleton-text { height: 0.9rem; width: 70%; }
+.skeleton-text.short { width: 40%; }
+.skeleton-stat { height: 2.5rem; width: 45%; margin-top: 0.25rem; }
+.skeleton-badge { height: 1.4rem; width: 5rem; border-radius: 99px; }
+.skeleton-btn { height: 2rem; width: 2rem; border-radius: 8px; display: inline-block; }
+.skeleton-actions { display: inline-flex; gap: 0.5rem; justify-content: flex-end; }
+
+/* Baris skeleton tabel: di desktop tampil sebagai baris tabel biasa */
+tr.skeleton-row td { vertical-align: middle; }
+tr.skeleton-row:hover { background: transparent; }
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton { animation: none; }
+}
+
+/* Error banner + retry */
+.error-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  padding: 0.9rem 1.1rem;
+  margin-bottom: 1.25rem;
+  border-radius: 12px;
+  border: 1px solid rgba(239, 68, 68, 0.45);
+  background: rgba(239, 68, 68, 0.12);
+  color: #fecaca;
+  font-size: 0.95rem;
+}
+.error-banner[hidden] { display: none; }
+.btn-retry {
+  padding: 0.45rem 1rem;
+  font-size: 0.85rem;
+  background: var(--danger);
+}
+.btn-retry:hover { background: #dc2626; }
+
+/* Toolbar pencarian / filter */
+.toolbar {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-bottom: 1.25rem;
+}
+.toolbar .search-field {
+  position: relative;
+  flex: 1 1 240px;
+}
+.toolbar input[type="search"],
+.toolbar select {
+  width: 100%;
+  padding: 0.7rem 1rem;
+  background: rgba(15, 23, 42, 0.6);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: white;
+  outline: none;
+}
+.toolbar select { width: auto; min-width: 170px; }
+.toolbar select option { color: #0f172a; }
+.toolbar input:focus, .toolbar select:focus { border-color: var(--primary); }
+.toolbar-info { color: var(--text-muted); font-size: 0.85rem; margin-left: auto; }
+
+/* Pagination */
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 1.25rem;
+  flex-wrap: wrap;
+}
+.pagination .btn { padding: 0.45rem 0.9rem; font-size: 0.85rem; }
+.pagination .btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; box-shadow: none; }
+.pagination-info { color: var(--text-muted); font-size: 0.85rem; margin-right: 0.5rem; }
+
+/* Tombol loading */
+.btn.is-loading { cursor: progress; opacity: 0.8; }
+.btn:disabled { cursor: not-allowed; }
+.btn-spinner {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: btnSpin 0.7s linear infinite;
+}
+@keyframes btnSpin { to { transform: rotate(360deg); } }
+
+select:disabled, input:disabled { opacity: 0.6; cursor: wait; }
+
+/* Badge status admin, tema gelap (DESIGN_SPEC §5) */
+.status-badge.status-diterima  { background: rgba(59, 130, 246, 0.22); color: #bfdbfe; }
+.status-badge.status-dicuci    { background: rgba(6, 182, 212, 0.22); color: #a5f3fc; }
+.status-badge.status-disetrika { background: rgba(168, 85, 247, 0.22); color: #e9d5ff; }
+.status-badge.status-siap      { background: rgba(249, 115, 22, 0.22); color: #fed7aa; }
+.status-badge.status-selesai   { background: rgba(16, 185, 129, 0.22); color: #bbf7d0; }
+.status-badge.status-diproses  { background: rgba(148, 163, 184, 0.22); color: #e2e8f0; }
+
+/* ==========================================================================
+   Integrasi desain UI/UX (DESIGN_SPEC.md): skeleton .sk, tombol loading,
+   dropdown nonaktif, state error, navigasi mobile bottom tab bar.
+   ========================================================================== */
+
+.skeleton-dark { --sk-tone: rgba(148, 163, 184, 0.18); --sk-highlight: rgba(226, 232, 240, 0.32); }
+
+.sk {
+  display: block;
+  background-color: var(--sk-tone, rgba(148, 163, 184, 0.18));
+  border-radius: 6px;
+  color: transparent !important;
+  pointer-events: none;
+  user-select: none;
+}
+.sk-pill { border-radius: 99px; }
+.sk-td { height: 0.8rem; width: 70%; }
+.sk-badge { height: 1.4rem; width: 84px; display: inline-block; }
+.sk-action { width: 2rem; height: 2rem; border-radius: 8px; display: inline-block; }
+.sk-actions { display: inline-flex; gap: 0.5rem; justify-content: flex-end; }
+.sk-stat-value { height: 2.5rem; width: 45%; margin-top: 0.25rem; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .sk {
+    background-image: linear-gradient(110deg, transparent 20%, var(--sk-highlight, rgba(226, 232, 240, 0.32)) 50%, transparent 80%);
+    background-size: 200% 100%;
+    background-repeat: no-repeat;
+    animation: ayik-shimmer 1.6s ease-in-out infinite;
+  }
+  .btn-spinner { animation: ayik-spin 0.8s linear infinite; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sk { animation: none; background-image: none; }
+}
+@keyframes ayik-shimmer {
+  0% { background-position: 150% 0; }
+  100% { background-position: -50% 0; }
+}
+@keyframes ayik-spin { to { transform: rotate(360deg); } }
+
+.sr-only {
+  position: absolute !important; width: 1px; height: 1px;
+  padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0);
+  white-space: nowrap; border: 0;
+}
+tr.skeleton-row td { vertical-align: middle; }
+tr.skeleton-row:hover { background: transparent; }
+
+/* Tombol loading (spec §6) */
+.btn[disabled], .btn.is-loading, .btn:disabled {
+  cursor: not-allowed; opacity: 0.75; transform: none !important; box-shadow: none !important;
+}
+.btn-spinner {
+  width: 16px; height: 16px; border-radius: 50%;
+  border: 2px solid rgba(255,255,255,0.35); border-top-color: #fff;
+  display: inline-block; flex-shrink: 0;
+}
+.btn-danger.is-loading { background: var(--danger); }
+
+/* Dropdown nonaktif saat opsi dimuat */
+.input-group select:disabled, .input-group input:disabled { opacity: 0.6; cursor: not-allowed; border-style: dashed; }
+.field-hint { display: flex; align-items: center; gap: 0.4rem; margin-top: 0.4rem; font-size: 0.8rem; color: var(--text-muted); }
+.field-hint .btn-spinner { width: 12px; height: 12px; }
+select option { color: #0f172a; }
+
+/* State error admin di dalam kartu tabel */
+.admin-state {
+  display: flex; flex-direction: column; align-items: center; text-align: center; gap: 0.5rem;
+  padding: 2rem 1rem;
+}
+.admin-state .state-icon {
+  width: 52px; height: 52px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  background: rgba(239, 68, 68, 0.15); color: #fca5a5; margin-bottom: 0.25rem;
+}
+.admin-state .state-icon svg { width: 26px; height: 26px; }
+.admin-state h3 { font-size: 1rem; font-weight: 600; }
+.admin-state p { font-size: 0.88rem; color: var(--text-muted); }
+.admin-state .btn-retry {
+  margin-top: 0.5rem; min-height: 44px; background: var(--primary); color: #fff; border: 0;
+  padding: 0.6rem 1.25rem; border-radius: 8px; font-weight: 600; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 0.45rem;
+}
+.admin-state .btn-retry:hover { background: var(--primary-hover); }
+
+/* Header & tab bar mobile: tersembunyi di desktop */
+.m-header, .m-tabbar { display: none; }
+
+/* Mobile: bottom tab bar + kartu bertumpuk (spec §7) */
+@media (max-width: 768px) {
+  .sidebar { display: none; } /* diganti header + tab bar */
+  .m-header {
+    position: sticky; top: 0; z-index: 50;
+    display: flex; align-items: center; justify-content: space-between;
+    height: 60px; padding: 0 12px 0 16px;
+    background: rgba(30, 41, 59, 0.92); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+  }
+  .m-header .brand { margin-bottom: 0; font-size: 1.2rem; }
+  .m-icon-btn {
+    width: 44px; height: 44px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center;
+    background: rgba(239, 68, 68, 0.15); color: #fca5a5; border: 0; cursor: pointer;
+  }
+  .m-icon-btn svg { width: 20px; height: 20px; }
+  .m-tabbar {
+    position: fixed; bottom: 0; left: 0; right: 0; z-index: 50;
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    background: rgba(30, 41, 59, 0.96); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    border-top: 1px solid var(--border);
+    padding: 6px 4px calc(8px + env(safe-area-inset-bottom));
+  }
+  .m-tab {
+    min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+    color: var(--text-muted); text-decoration: none; font-size: 0.72rem; font-weight: 500; border-radius: 10px;
+  }
+  .m-tab svg { width: 22px; height: 22px; }
+  .m-tab.active { color: #93c5fd; background: rgba(59, 130, 246, 0.14); }
+  .main-content { padding: 16px 16px 96px; }
+
+  .toolbar, .admin-toolbar { flex-direction: column; align-items: stretch; }
+  .toolbar .search-field, .toolbar select, .admin-search, .admin-filter { flex: 0 0 auto; width: 100%; }
+  .toolbar input[type="search"], .toolbar select { min-height: 44px; }
+  .toolbar-info { margin-left: 0; }
+  .pagination { justify-content: center; }
+  .btn-icon, td .btn { min-width: 44px; min-height: 44px; }
+
+  /* Skeleton mengikuti layout kartu bertumpuk */
+  .table-container td .sk { max-width: 60%; }
+  .table-container { overflow-x: hidden; }
+  tr.skeleton-row td { justify-content: space-between; }
+  tr.skeleton-row .sk-actions { justify-content: flex-end; }
+}
+
+[hidden] { display: none !important; }

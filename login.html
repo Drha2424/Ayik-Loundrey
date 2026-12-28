@@ -1,11 +1,14 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="id">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Ayik Loundrey - Admin Login</title>
+    <title>Masuk Admin - Ayik Loundrey</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="css/style.css">
-    <script src="https://unpkg.com/lucide@latest"></script>
+    <link rel="stylesheet" href="css/skeleton.css">
+    <script src="https://unpkg.com/lucide@1.96.0"></script>
 </head>
 <body>
     <div class="bg-glow"></div>
@@ -15,25 +18,25 @@
         <div class="auth-box glass-card fade-in">
             <div class="auth-header">
                 <h1>Ayik Loundrey</h1>
-                <p style="color: var(--text-muted)">Login to Admin Dashboard</p>
+                <p style="color: var(--text-muted)">Masuk ke Dashboard Admin</p>
             </div>
 
             <form id="loginForm">
                 <div class="input-group">
                     <label>Username</label>
-                    <input type="text" id="username" placeholder="Enter username" required>
+                    <input type="text" id="username" placeholder="Masukkan username" autocomplete="username" required>
                 </div>
                 
                 <div class="input-group">
                     <label>Password</label>
-                    <input type="password" id="password" placeholder="Enter password" required>
+                    <input type="password" id="password" placeholder="Masukkan password" autocomplete="current-password" required>
                 </div>
 
                 <div id="error-msg" style="color: var(--danger); margin-bottom: 1rem; display: none; font-size: 0.9rem;"></div>
 
                 <button type="submit" class="btn" style="width: 100%; margin-bottom: 1.5rem;">
                     <i data-lucide="log-in"></i>
-                    Sign In
+                    Masuk
                 </button>
 
                 <div style="text-align: center;">
@@ -57,7 +60,8 @@
             const btn = e.target.querySelector('button');
 
             try {
-                btn.innerHTML = '<i data-lucide="loader" class="spin"></i> Signing in...';
+                btn.disabled = true;
+                btn.innerHTML = '<span class="btn-spinner" aria-hidden="true"></span> Memproses...';
                 lucide.createIcons();
                 
                 const response = await fetchAPI('/auth/login', {
@@ -70,9 +74,10 @@
                     window.location.href = 'dashboard.html';
                 }
             } catch (err) {
-                errorMsg.textContent = err.message || 'Login failed';
+                errorMsg.textContent = err.message || 'Gagal masuk';
                 errorMsg.style.display = 'block';
-                btn.innerHTML = '<i data-lucide="log-in"></i> Sign In';
+                btn.disabled = false;
+                btn.innerHTML = '<i data-lucide="log-in"></i> Masuk';
                 lucide.createIcons();
             }
         });

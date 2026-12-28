@@ -1,56 +1,98 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="id">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Data Orderan - Ayik Loundrey</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="css/style.css">
-    <script src="https://unpkg.com/lucide@latest"></script>
+    <link rel="stylesheet" href="css/skeleton.css">
+    <script src="https://unpkg.com/lucide@1.96.0"></script>
 </head>
-<body>
+<body class="skeleton-dark">
     <div class="bg-glow"></div>
     <div class="bg-glow-2"></div>
 
+    <!-- Navigasi mobile (DESIGN_SPEC §7): header + bottom tab bar, tampil hanya <=768px -->
+    <header class="m-header">
+        <a href="dashboard.html" class="brand">Ayik Loundrey</a>
+        <button type="button" class="m-icon-btn danger" data-action="logout" aria-label="Logout"><i data-lucide="log-out" aria-hidden="true"></i></button>
+    </header>
+    <nav class="m-tabbar" aria-label="Navigasi admin">
+        <a href="dashboard.html" class="m-tab"><i data-lucide="layout-dashboard" aria-hidden="true"></i><span>Dashboard</span></a>
+        <a href="orderan.html" class="m-tab active" aria-current="page"><i data-lucide="shopping-bag" aria-hidden="true"></i><span>Orderan</span></a>
+        <a href="layanan.html" class="m-tab"><i data-lucide="layers" aria-hidden="true"></i><span>Layanan</span></a>
+        <a href="paket.html" class="m-tab"><i data-lucide="package" aria-hidden="true"></i><span>Paket</span></a>
+    </nav>
+
     <div class="app-container">
         <!-- Sidebar -->
-        <aside class="sidebar">
+        <aside class="sidebar fade-in">
             <a href="tampilan-public/index.html" class="brand" style="text-decoration: none; display: block; color: inherit; cursor: pointer;">Ayik Loundrey</a>
             <ul class="nav-links">
                 <li class="nav-item"><a href="dashboard.html" class="nav-link"><i data-lucide="layout-dashboard"></i> Dashboard</a></li>
-                <li class="nav-item"><a href="orderan.html" class="nav-link active"><i data-lucide="shopping-bag"></i> Data Orderan</a></li>
+                <li class="nav-item"><a href="orderan.html" class="nav-link active" aria-current="page"><i data-lucide="shopping-bag"></i> Data Orderan</a></li>
                 <li class="nav-item"><a href="layanan.html" class="nav-link"><i data-lucide="layers"></i> Master Layanan</a></li>
                 <li class="nav-item"><a href="paket.html" class="nav-link"><i data-lucide="package"></i> Master Paket</a></li>
             </ul>
-            <button onclick="logout()" class="btn btn-danger" style="margin-top: auto"><i data-lucide="log-out"></i> Logout</button>
+            <button type="button" data-action="logout" class="btn btn-danger" style="margin-top: auto"><i data-lucide="log-out"></i> Keluar</button>
         </aside>
 
         <main class="main-content fade-in">
             <div class="page-header">
                 <div>
                     <h1>Data Orderan</h1>
-                    <p style="color: var(--text-muted)">Manage customer laundry orders</p>
+                    <p style="color: var(--text-muted)">Kelola pesanan laundry pelanggan</p>
                 </div>
-                <button class="btn" onclick="openModal()"><i data-lucide="plus"></i> Tambah Order</button>
+                <button type="button" class="btn" id="btn-tambah"><i data-lucide="plus"></i> Tambah Order</button>
             </div>
 
+            <div id="error-banner" class="error-banner" role="alert" hidden></div>
+
             <div class="glass-card">
+                <div class="toolbar">
+                    <div class="search-field">
+                        <input type="search" id="search-input" placeholder="Cari nama pelanggan atau kode order (mis. #12)" aria-label="Cari orderan" autocomplete="off">
+                    </div>
+                    <select id="status-filter" aria-label="Filter status" disabled>
+                        <option value="">Memuat status…</option>
+                        <option value="Diterima">Diterima</option>
+                        <option value="Dicuci">Dicuci</option>
+                        <option value="Disetrika">Disetrika</option>
+                        <option value="Siap Diambil">Siap Diambil</option>
+                        <option value="Selesai">Selesai</option>
+                        <option value="Diproses">Diproses (lama)</option>
+                    </select>
+                    <span class="toolbar-info" id="result-info"></span>
+                </div>
                 <div class="table-container">
                     <table>
                         <thead>
                             <tr>
                                 <th>ID</th>
                                 <th>Pelanggan</th>
-                                <th>Layanan & Paket</th>
+                                <th>Layanan &amp; Paket</th>
                                 <th>Berat / Jumlah</th>
                                 <th>Total Harga</th>
                                 <th>Status</th>
                                 <th style="text-align:right">Aksi</th>
                             </tr>
                         </thead>
-                        <tbody id="orderan-table">
-                            <tr><td colspan="7" style="text-align:center">Loading...</td></tr>
+                        <tbody id="orderan-table" aria-busy="true">
+                            <tr class="sr-only"><td colspan="7">Memuat data…</td></tr>
+                            <tr class="skeleton-row" aria-hidden="true"><td data-label="ID"><span class="sk sk-td" style="width:32px;"></span></td><td data-label="Pelanggan"><span class="sk sk-td" style="width:70%;"></span></td><td data-label="Layanan &amp; Paket"><span class="sk sk-td" style="width:70%;"></span></td><td data-label="Berat / Jumlah"><span class="sk sk-td" style="width:70%;"></span></td><td data-label="Total Harga"><span class="sk sk-td" style="width:70%;"></span></td><td data-label="Status"><span class="sk sk-badge sk-pill" style="width:84px;"></span></td><td data-label="Aksi"><span class="sk-actions"><span class="sk sk-action"></span><span class="sk sk-action"></span></span></td></tr>
+                            <tr class="skeleton-row" aria-hidden="true"><td data-label="ID"><span class="sk sk-td" style="width:32px;"></span></td><td data-label="Pelanggan"><span class="sk sk-td" style="width:70%;"></span></td><td data-label="Layanan &amp; Paket"><span class="sk sk-td" style="width:70%;"></span></td><td data-label="Berat / Jumlah"><span class="sk sk-td" style="width:70%;"></span></td><td data-label="Total Harga"><span class="sk sk-td" style="width:70%;"></span></td><td data-label="Status"><span class="sk sk-badge sk-pill" style="width:84px;"></span></td><td data-label="Aksi"><span class="sk-actions"><span class="sk sk-action"></span><span class="sk sk-action"></span></span></td></tr>
+                            <tr class="skeleton-row" aria-hidden="true"><td data-label="ID"><span class="sk sk-td" style="width:32px;"></span></td><td data-label="Pelanggan"><span class="sk sk-td" style="width:70%;"></span></td><td data-label="Layanan &amp; Paket"><span class="sk sk-td" style="width:70%;"></span></td><td data-label="Berat / Jumlah"><span class="sk sk-td" style="width:70%;"></span></td><td data-label="Total Harga"><span class="sk sk-td" style="width:70%;"></span></td><td data-label="Status"><span class="sk sk-badge sk-pill" style="width:84px;"></span></td><td data-label="Aksi"><span class="sk-actions"><span class="sk sk-action"></span><span class="sk sk-action"></span></span></td></tr>
+                            <tr class="skeleton-row" aria-hidden="true"><td data-label="ID"><span class="sk sk-td" style="width:32px;"></span></td><td data-label="Pelanggan"><span class="sk sk-td" style="width:70%;"></span></td><td data-label="Layanan &amp; Paket"><span class="sk sk-td" style="width:70%;"></span></td><td data-label="Berat / Jumlah"><span class="sk sk-td" style="width:70%;"></span></td><td data-label="Total Harga"><span class="sk sk-td" style="width:70%;"></span></td><td data-label="Status"><span class="sk sk-badge sk-pill" style="width:84px;"></span></td><td data-label="Aksi"><span class="sk-actions"><span class="sk sk-action"></span><span class="sk sk-action"></span></span></td></tr>
+                            <tr class="skeleton-row" aria-hidden="true"><td data-label="ID"><span class="sk sk-td" style="width:32px;"></span></td><td data-label="Pelanggan"><span class="sk sk-td" style="width:70%;"></span></td><td data-label="Layanan &amp; Paket"><span class="sk sk-td" style="width:70%;"></span></td><td data-label="Berat / Jumlah"><span class="sk sk-td" style="width:70%;"></span></td><td data-label="Total Harga"><span class="sk sk-td" style="width:70%;"></span></td><td data-label="Status"><span class="sk sk-badge sk-pill" style="width:84px;"></span></td><td data-label="Aksi"><span class="sk-actions"><span class="sk sk-action"></span><span class="sk sk-action"></span></span></td></tr>
                         </tbody>
                     </table>
+                </div>
+                <div class="pagination" id="pagination" hidden>
+                    <span class="pagination-info" id="page-info"></span>
+                    <button type="button" class="btn" id="page-prev">Sebelumnya</button>
+                    <button type="button" class="btn" id="page-next">Berikutnya</button>
                 </div>
             </div>
         </main>
@@ -61,36 +103,40 @@
         <div class="glass-card modal" style="max-width: 600px">
             <div class="modal-header">
                 <h3 id="modalTitle">Tambah Orderan</h3>
-                <button class="close-btn" onclick="closeModal()"><i data-lucide="x"></i></button>
+                <button type="button" class="close-btn" data-action="close" aria-label="Tutup"><i data-lucide="x"></i></button>
             </div>
             <form id="formOrderan">
                 <input type="hidden" id="id_orderan">
-                
+
                 <div class="input-group">
-                    <label>Nama Pelanggan</label>
-                    <input type="text" id="nama_pelanggan" required>
+                    <label for="nama_pelanggan">Nama Pelanggan</label>
+                    <input type="text" id="nama_pelanggan" maxlength="100" required>
                 </div>
 
                 <div style="display:grid; grid-template-columns: 1fr 1fr; gap:1rem">
                     <div class="input-group">
-                        <label>Layanan</label>
-                        <select id="id_layanan" required onchange="calculateTotal()"></select>
+                        <label for="id_layanan">Layanan</label>
+                        <select id="id_layanan" required disabled aria-describedby="opt-hint"><option>Memuat…</option></select>
                     </div>
                     <div class="input-group">
-                        <label>Paket</label>
-                        <select id="id_paket" required onchange="calculateTotal()"></select>
+                        <label for="id_paket">Paket</label>
+                        <select id="id_paket" required disabled aria-describedby="opt-hint"><option>Memuat…</option></select>
                     </div>
                 </div>
+                <p class="field-hint" id="opt-hint"><span class="btn-spinner" aria-hidden="true"></span> Memuat pilihan layanan &amp; paket…</p>
 
                 <div class="input-group">
-                    <label id="label_berat">Berat Laundry (Kg)</label>
-                    <input type="number" step="0.1" id="berat_laundry" required oninput="calculateTotal()">
+                    <label for="berat_laundry" id="label_berat">Berat Laundry (Kg)</label>
+                    <input type="number" step="0.01" min="0.01" id="berat_laundry" required>
                 </div>
 
                 <div class="input-group" id="status-group" style="display:none">
-                    <label>Status</label>
+                    <label for="status">Status</label>
                     <select id="status">
-                        <option value="Diproses">Diproses</option>
+                        <option value="Diterima">Diterima</option>
+                        <option value="Dicuci">Dicuci</option>
+                        <option value="Disetrika">Disetrika</option>
+                        <option value="Siap Diambil">Siap Diambil</option>
                         <option value="Selesai">Selesai</option>
                     </select>
                 </div>
@@ -107,8 +153,8 @@
                 </div>
 
                 <div style="display:flex; justify-content:flex-end; gap:1rem">
-                    <button type="button" class="btn btn-danger" onclick="closeModal()">Batal</button>
-                    <button type="submit" class="btn">Simpan</button>
+                    <button type="button" class="btn btn-danger" data-action="close">Batal</button>
+                    <button type="submit" class="btn" id="btn-simpan" disabled>Simpan</button>
                 </div>
             </form>
         </div>
@@ -116,158 +162,314 @@
 
     <script src="js/api.js"></script>
     <script>
-        lucide.createIcons();
+        const COLS = 7;
+        const PAGE_SIZE = 10;
         const modal = document.getElementById('modalOrderan');
         const form = document.getElementById('formOrderan');
+        const tbody = document.getElementById('orderan-table');
+        const banner = document.getElementById('error-banner');
+        const selLayanan = document.getElementById('id_layanan');
+        const selPaket = document.getElementById('id_paket');
+        const selStatus = document.getElementById('status');
+
+        let orders = [];
         let layananList = [];
         let paketList = [];
-        let calculatedTotal = 0;
-        let calculatedEstimasi = null;
+        let loaded = false;
+        let formReady = false;
+        let search = '';
+        let statusFilter = '';
+        let page = 1;
+        let editingOrder = null;
 
-        const initForm = async () => {
+        const skeletonHtml = () => Array.from({ length: 5 }).map(() =>
+            '<tr class="skeleton-row" aria-hidden="true"><td data-label="ID"><span class="sk sk-td" style="width:32px;"></span></td><td data-label="Pelanggan"><span class="sk sk-td" style="width:70%;"></span></td><td data-label="Layanan &amp; Paket"><span class="sk sk-td" style="width:70%;"></span></td><td data-label="Berat / Jumlah"><span class="sk sk-td" style="width:70%;"></span></td><td data-label="Total Harga"><span class="sk sk-td" style="width:70%;"></span></td><td data-label="Status"><span class="sk sk-badge sk-pill" style="width:84px;"></span></td><td data-label="Aksi"><span class="sk-actions"><span class="sk sk-action"></span><span class="sk sk-action"></span></span></td></tr>'
+        ).join('');
+
+        const actionButtons = (id) =>
+            '<button type="button" class="btn" style="padding:0.5rem; background:rgba(59,130,246,0.2)" data-action="edit" data-id="' + escapeHtml(id) + '" aria-label="Edit"><i data-lucide="edit-2" style="width:16px;height:16px"></i></button> ' +
+            '<button type="button" class="btn btn-danger" style="padding:0.5rem" data-action="delete" data-id="' + escapeHtml(id) + '" aria-label="Hapus"><i data-lucide="trash-2" style="width:16px;height:16px"></i></button>';
+
+        // ---------------- Dropdown form ----------------
+        const setDropdownsLoading = (loading) => {
+            selLayanan.disabled = loading;
+            selPaket.disabled = loading;
+            if (loading) {
+                selLayanan.innerHTML = '<option value="">Memuat…</option>';
+                selPaket.innerHTML = '<option value="">Memuat…</option>';
+                const hint = document.getElementById('opt-hint');
+                if (hint) hint.hidden = false;
+                document.getElementById('btn-simpan').disabled = true;
+            }
+        };
+
+        const fillDropdowns = () => {
+            selLayanan.innerHTML = '<option value="">Pilih Layanan</option>' +
+                layananList.map(l => {
+                    const unit = String(l.nama_layanan ?? '').toLowerCase() === 'lain lain' ? 'pcs' : 'kg';
+                    return '<option value="' + escapeHtml(l.id_layanan) + '">' + escapeHtml(l.nama_layanan) + ' - Rp' + escapeHtml(Number(l.harga_per_kg).toLocaleString('id-ID')) + '/' + unit + '</option>';
+                }).join('');
+            selPaket.innerHTML = '<option value="">Pilih Paket</option>' +
+                paketList.map(p => '<option value="' + escapeHtml(p.id_paket) + '">' + escapeHtml(p.nama_paket) + ' (' + escapeHtml(p.durasi_jam) + ' Jam)</option>').join('');
+            selLayanan.disabled = false;
+            selPaket.disabled = false;
+            formReady = true;
+            const hint = document.getElementById('opt-hint');
+            if (hint) hint.hidden = true;
+            document.getElementById('btn-simpan').disabled = false;
+            if (editingOrder && modal.classList.contains('active')) {
+                selLayanan.value = editingOrder.id_layanan;
+                selPaket.value = editingOrder.id_paket;
+            }
+        };
+
+        const initForm = async (fresh = false) => {
+            const cachedL = !fresh ? readCache('layanan') : null;
+            const cachedP = !fresh ? readCache('paket') : null;
+            if (cachedL && cachedP) {
+                layananList = cachedL;
+                paketList = cachedP;
+                fillDropdowns();
+            } else {
+                setDropdownsLoading(true);
+            }
+            const suffix = fresh ? '?fresh=1' : '';
             try {
-                const [resLayanan, resPaket] = await Promise.all([
-                    fetchAPI('/layanan'),
-                    fetchAPI('/paket')
+                const [resL, resP] = await Promise.all([
+                    fetchAPI('/layanan' + suffix),
+                    fetchAPI('/paket' + suffix)
                 ]);
-                layananList = resLayanan.data;
-                paketList = resPaket.data;
-
-                document.getElementById('id_layanan').innerHTML = '<option value="">Pilih Layanan</option>' + 
-                    layananList.map(l => {
-                        const unit = l.nama_layanan.toLowerCase() === 'lain lain' ? 'pcs' : 'kg';
-                        return `<option value="${l.id_layanan}">${l.nama_layanan} - Rp${l.harga_per_kg}/${unit}</option>`;
-                    }).join('');
-                
-                document.getElementById('id_paket').innerHTML = '<option value="">Pilih Paket</option>' + 
-                    paketList.map(p => `<option value="${p.id_paket}">${p.nama_paket} (${p.durasi_jam} Jam)</option>`).join('');
+                layananList = Array.isArray(resL.data) ? resL.data : [];
+                paketList = Array.isArray(resP.data) ? resP.data : [];
+                writeCache('layanan', layananList);
+                writeCache('paket', paketList);
+                fillDropdowns();
             } catch (err) {
+                if (!formReady) {
+                    selLayanan.innerHTML = '<option value="">Gagal memuat layanan</option>';
+                    selPaket.innerHTML = '<option value="">Gagal memuat paket</option>';
+                }
                 console.error(err);
             }
         };
 
+        // ---------------- Kalkulasi tampilan (server tetap menghitung ulang) ----------------
         const calculateTotal = () => {
-            const layananId = document.getElementById('id_layanan').value;
-            const paketId = document.getElementById('id_paket').value;
+            const layanan = layananList.find(l => l.id_layanan == selLayanan.value);
+            const paket = paketList.find(p => p.id_paket == selPaket.value);
             const berat = parseFloat(document.getElementById('berat_laundry').value) || 0;
 
-            const layanan = layananList.find(l => l.id_layanan == layananId);
-            const paket = paketList.find(p => p.id_paket == paketId);
-
             if (layanan) {
-                const isPcs = layanan.nama_layanan.toLowerCase() === 'lain lain';
+                const isPcs = String(layanan.nama_layanan ?? '').toLowerCase() === 'lain lain';
                 document.getElementById('label_berat').textContent = isPcs ? 'Jumlah (Pcs)' : 'Berat Laundry (Kg)';
             }
 
             if (layanan && paket && berat > 0) {
-                calculatedTotal = (layanan.harga_per_kg + paket.biaya_tambahan) * berat;
-                document.getElementById('total_harga_text').textContent = `Rp ${calculatedTotal.toLocaleString()}`;
+                const total = Math.round((Number(layanan.harga_per_kg) + Number(paket.biaya_tambahan)) * berat);
+                document.getElementById('total_harga_text').textContent = formatRupiah(total);
 
-                // Calculate estimasi
-                const now = new Date();
-                now.setHours(now.getHours() + paket.durasi_jam);
-                calculatedEstimasi = now.toISOString();
-                document.getElementById('estimasi_selesai_text').textContent = now.toLocaleString('id-ID');
+                const base = editingOrder ? new Date(editingOrder.waktu_masuk) : new Date();
+                const est = new Date(base.getTime() + Number(paket.durasi_jam) * 60 * 60 * 1000);
+                document.getElementById('estimasi_selesai_text').textContent = est.toLocaleString('id-ID');
             } else {
-                calculatedTotal = 0;
-                calculatedEstimasi = null;
                 document.getElementById('total_harga_text').textContent = 'Rp 0';
                 document.getElementById('estimasi_selesai_text').textContent = '-';
             }
         };
 
+        selLayanan.addEventListener('change', calculateTotal);
+        selPaket.addEventListener('change', calculateTotal);
+        document.getElementById('berat_laundry').addEventListener('input', calculateTotal);
+
         const openModal = (data = null) => {
+            editingOrder = data;
             document.getElementById('modalTitle').textContent = data ? 'Edit Orderan' : 'Tambah Orderan';
             document.getElementById('id_orderan').value = data ? data.id_orderan : '';
             document.getElementById('nama_pelanggan').value = data ? data.nama_pelanggan : '';
-            document.getElementById('id_layanan').value = data ? data.id_layanan : '';
-            document.getElementById('id_paket').value = data ? data.id_paket : '';
+            selLayanan.value = data ? data.id_layanan : '';
+            selPaket.value = data ? data.id_paket : '';
             document.getElementById('berat_laundry').value = data ? data.berat_laundry : '';
-            
+
             const statusGroup = document.getElementById('status-group');
             if (data) {
                 statusGroup.style.display = 'block';
-                document.getElementById('status').value = data.status;
-                calculatedTotal = data.total_harga;
-                calculatedEstimasi = data.estimasi_selesai;
-                document.getElementById('total_harga_text').textContent = `Rp ${data.total_harga.toLocaleString()}`;
-                document.getElementById('estimasi_selesai_text').textContent = new Date(data.estimasi_selesai).toLocaleString('id-ID');
+                const current = normalizeStatus(data.status);
+                // Status lama "Diproses" tetap bisa ditampilkan saat edit data lama
+                selStatus.querySelectorAll('option[data-legacy]').forEach(o => o.remove());
+                if (!ORDER_STATUSES.includes(current) || current === 'Diproses') {
+                    const opt = document.createElement('option');
+                    opt.value = current;
+                    opt.textContent = current + (current === 'Diproses' ? ' (lama)' : '');
+                    opt.dataset.legacy = '1';
+                    selStatus.insertBefore(opt, selStatus.firstChild);
+                }
+                selStatus.value = current;
             } else {
                 statusGroup.style.display = 'none';
-                calculateTotal();
             }
+            calculateTotal();
             modal.classList.add('active');
         };
 
-        const closeModal = () => modal.classList.remove('active');
+        const closeModal = () => {
+            modal.classList.remove('active');
+            editingOrder = null;
+        };
 
-        const loadData = async () => {
-            const tbody = document.getElementById('orderan-table');
-            try {
-                const res = await fetchAPI('/orderan');
-                if (res.data.length === 0) {
-                    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center">Tidak ada data</td></tr>';
-                    return;
-                }
-                tbody.innerHTML = res.data.map(item => `
-                    <tr>
-                        <td>#${item.id_orderan}</td>
-                        <td style="font-weight:500">${item.nama_pelanggan}</td>
-                        <td>${item.layanan.nama_layanan} - ${item.paket.nama_paket}</td>
-                        <td>${item.berat_laundry} ${item.layanan.nama_layanan.toLowerCase() === 'lain lain' ? 'Pcs' : 'Kg'}</td>
-                        <td>Rp ${item.total_harga.toLocaleString()}</td>
-                        <td>
-                            <span class="status-badge ${item.status === 'Selesai' ? 'status-selesai' : 'status-proses'}">
-                                ${item.status}
-                            </span>
-                        </td>
-                        <td style="text-align:right">
-                            <button class="btn" style="padding:0.5rem; background:rgba(59,130,246,0.2)" onclick='openModal(${JSON.stringify(item)})'><i data-lucide="edit-2" style="width:16px;height:16px"></i></button>
-                            <button class="btn btn-danger" style="padding:0.5rem" onclick="deleteData(${item.id_orderan})"><i data-lucide="trash-2" style="width:16px;height:16px"></i></button>
-                        </td>
-                    </tr>
-                `).join('');
-                lucide.createIcons();
-            } catch (err) {
-                console.error(err);
+        document.getElementById('btn-tambah').addEventListener('click', () => openModal());
+        document.querySelectorAll('[data-action="close"]').forEach(b => b.addEventListener('click', closeModal));
+
+        // Event delegation: cari item berdasarkan data-id dari state memori
+        tbody.addEventListener('click', (e) => {
+            const btn = e.target.closest('button[data-action]');
+            if (!btn) return;
+            const id = Number(btn.dataset.id);
+            const item = orders.find(o => Number(o.id_orderan) === id);
+            if (btn.dataset.action === 'edit' && item) openModal(item);
+            if (btn.dataset.action === 'delete') deleteData(id, btn);
+        });
+
+        // ---------------- Tabel, pencarian, filter, paginasi ----------------
+        function filteredOrders() {
+            const q = search.trim().toLowerCase();
+            const qCode = q.replace(/^#/, '');
+            return orders.filter(o => {
+                const matchQ = !q ||
+                    String(o.nama_pelanggan ?? '').toLowerCase().includes(q) ||
+                    (qCode !== '' && String(o.id_orderan).includes(qCode));
+                const matchS = !statusFilter || normalizeStatus(o.status) === statusFilter;
+                return matchQ && matchS;
+            });
+        }
+
+        function renderTable() {
+            tbody.removeAttribute('aria-busy');
+            const list = filteredOrders();
+            const totalPages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
+            if (page > totalPages) page = totalPages;
+            const start = (page - 1) * PAGE_SIZE;
+            const pageItems = list.slice(start, start + PAGE_SIZE);
+
+            document.getElementById('result-info').textContent = loaded ? list.length + ' orderan' : '';
+
+            const pag = document.getElementById('pagination');
+            pag.hidden = list.length <= PAGE_SIZE;
+            document.getElementById('page-info').textContent = 'Halaman ' + page + ' dari ' + totalPages;
+            document.getElementById('page-prev').disabled = page <= 1;
+            document.getElementById('page-next').disabled = page >= totalPages;
+
+            if (pageItems.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="' + COLS + '" style="text-align:center">' + ((search || statusFilter) ? 'Data tidak ditemukan' : 'Tidak ada data') + '</td></tr>';
+                return;
             }
+            tbody.innerHTML = pageItems.map(item => {
+                const layananNama = item.layanan ? String(item.layanan.nama_layanan ?? '') : '';
+                const unit = layananNama.toLowerCase() === 'lain lain' ? 'Pcs' : 'Kg';
+                return '<tr>' +
+                    '<td>#' + escapeHtml(item.id_orderan) + '</td>' +
+                    '<td style="font-weight:500">' + escapeHtml(item.nama_pelanggan) + '</td>' +
+                    '<td>' + escapeHtml(layananNama || '-') + ' - ' + escapeHtml(item.paket ? item.paket.nama_paket : '-') + '</td>' +
+                    '<td>' + escapeHtml(item.berat_laundry) + ' ' + unit + '</td>' +
+                    '<td>' + escapeHtml(formatRupiah(item.total_harga)) + '</td>' +
+                    '<td>' + statusBadgeHtml(item.status) + '</td>' +
+                    '<td style="text-align:right">' + actionButtons(item.id_orderan) + '</td>' +
+                '</tr>';
+            }).join('');
+            refreshIcons();
+        }
+
+        document.getElementById('search-input').addEventListener('input', (e) => {
+            search = e.target.value;
+            page = 1;
+            if (loaded) renderTable();
+        });
+        document.getElementById('status-filter').addEventListener('change', (e) => {
+            statusFilter = e.target.value;
+            page = 1;
+            if (loaded) renderTable();
+        });
+        document.getElementById('page-prev').addEventListener('click', () => { if (page > 1) { page--; renderTable(); } });
+        document.getElementById('page-next').addEventListener('click', () => { page++; renderTable(); });
+
+        const statusFilterEl = document.getElementById('status-filter');
+        const enableStatusFilter = () => {
+            if (!statusFilterEl.disabled) return;
+            statusFilterEl.innerHTML = '<option value="">Semua Status</option>' +
+                ['Diterima', 'Dicuci', 'Disetrika', 'Siap Diambil', 'Selesai'].map(v => '<option value="' + v + '">' + v + '</option>').join('') +
+                '<option value="Diproses">Diproses (lama)</option>';
+            statusFilterEl.disabled = false;
         };
 
-        const deleteData = async (id) => {
-            if(!confirm('Yakin ingin menghapus orderan ini?')) return;
+        function loadData(fresh = false) {
+            hideErrorBanner(banner);
+            if (!loaded) {
+                tbody.innerHTML = skeletonHtml();
+                tbody.setAttribute('aria-busy', 'true');
+            }
+            return loadResource('orderan', '/orderan', {
+                fresh,
+                onData: (data) => {
+                    orders = Array.isArray(data) ? data : [];
+                    loaded = true;
+                    enableStatusFilter();
+                    renderTable();
+                },
+                onError: (err, meta) => {
+                    if (!meta.hasCache) {
+                        tbody.removeAttribute('aria-busy');
+                        tbody.innerHTML = '<tr><td colspan="' + COLS + '" style="text-align:center">Data gagal dimuat</td></tr>';
+                    }
+                    showErrorBanner(banner, meta.hasCache
+                        ? 'Tidak dapat memperbarui data. Menampilkan data terakhir yang tersimpan.'
+                        : 'Gagal memuat data orderan. ' + err.message, () => loadData(true),
+                        meta.hasCache ? {} : { tbody, cols: 7, title: 'Gagal memuat data orderan' });
+                }
+            });
+        }
+
+        async function deleteData(id, btn) {
+            if (!confirm('Yakin ingin menghapus orderan ini?')) return;
+            const restore = setButtonLoading(btn, btn.textContent.trim() ? 'Menghapus...' : '');
             try {
-                await fetchAPI(`/orderan/${id}`, { method: 'DELETE' });
-                loadData();
-            } catch (err) { alert(err.message); }
-        };
+                await fetchAPI('/orderan/' + encodeURIComponent(id), { method: 'DELETE' });
+                invalidateAfterMutation();
+                await Promise.all([loadData(true), initForm(true)]);
+            } catch (err) {
+                alert(err.message);
+            } finally {
+                restore();
+            }
+        }
 
         form.addEventListener('submit', async (e) => {
             e.preventDefault();
+            const submitBtn = document.getElementById('btn-simpan');
+            if (submitBtn && submitBtn.disabled) return;
             const id = document.getElementById('id_orderan').value;
+            // total_harga & estimasi_selesai tidak dikirim: dihitung ulang oleh server
             const payload = {
                 nama_pelanggan: document.getElementById('nama_pelanggan').value,
-                id_layanan: parseInt(document.getElementById('id_layanan').value),
-                id_paket: parseInt(document.getElementById('id_paket').value),
-                berat_laundry: parseFloat(document.getElementById('berat_laundry').value),
-                total_harga: calculatedTotal
+                id_layanan: parseInt(selLayanan.value, 10),
+                id_paket: parseInt(selPaket.value, 10),
+                berat_laundry: parseFloat(document.getElementById('berat_laundry').value)
             };
+            if (id) payload.status = selStatus.value;
 
-            if (id) {
-                payload.status = document.getElementById('status').value;
-            } else {
-                payload.waktu_masuk = new Date().toISOString();
-                payload.estimasi_selesai = calculatedEstimasi;
-            }
-
+            const restore = setButtonLoading(document.getElementById('btn-simpan'), 'Menyimpan...');
             try {
                 if (id) {
-                    await fetchAPI(`/orderan/${id}`, { method: 'PUT', body: JSON.stringify(payload) });
+                    await fetchAPI('/orderan/' + encodeURIComponent(id), { method: 'PUT', body: JSON.stringify(payload) });
                 } else {
                     await fetchAPI('/orderan', { method: 'POST', body: JSON.stringify(payload) });
                 }
                 closeModal();
-                loadData();
-            } catch (err) { alert(err.message); }
+                invalidateAfterMutation();
+                await loadData(true);
+            } catch (err) {
+                alert(err.message);
+            } finally {
+                restore();
+            }
         });
 
         initForm();

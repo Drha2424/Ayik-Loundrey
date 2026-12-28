@@ -1,0 +1,193 @@
+/* ==========================================================================
+   Halaman Publik — integrasi desain UI/UX (DESIGN_SPEC.md)
+   Skeleton shimmer, pencarian, kontainer scroll 4,5 kartu, badge status,
+   state error/kosong + Coba Lagi.
+   ========================================================================== */
+
+/* ---------- Skeleton (spec §3) ---------- */
+.skeleton { --sk-tone: #e2e8f0; --sk-highlight: #f8fafc; }
+
+.sk {
+  display: block;
+  background-color: var(--sk-tone);
+  border-radius: 6px;
+  color: transparent !important;
+  pointer-events: none;
+  user-select: none;
+}
+.sk-circle { border-radius: 50%; }
+.sk-pill { border-radius: 99px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .sk {
+    background-image: linear-gradient(110deg, transparent 20%, var(--sk-highlight) 50%, transparent 80%);
+    background-size: 200% 100%;
+    background-repeat: no-repeat;
+    animation: ayik-shimmer 1.6s ease-in-out infinite;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sk { animation: none; background-image: none; }
+}
+@keyframes ayik-shimmer {
+  0% { background-position: 150% 0; }
+  100% { background-position: -50% 0; }
+}
+
+.sr-only {
+  position: absolute !important; width: 1px; height: 1px;
+  padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0);
+  white-space: nowrap; border: 0;
+}
+
+/* Paket */
+.paket-card.sk-card { min-width: 130px; pointer-events: none; }
+.paket-card.sk-card .icon-wrapper { background: transparent; }
+.paket-card.sk-card::after { opacity: 0.25; }
+.sk-paket-icon { width: 48px; height: 48px; }
+.sk-paket-name { width: 64px; height: 0.95rem; }
+.sk-paket-duration { width: 58px; height: 1.35rem; }
+
+/* Layanan */
+.layanan-card.sk-card { pointer-events: none; }
+.layanan-card.sk-card .layanan-icon-wrapper { background: transparent; }
+.layanan-card.sk-card::after { opacity: 0.25; }
+.sk-layanan-icon { width: 36px; height: 36px; border-radius: 10px; }
+.sk-layanan-name { width: 70%; height: 0.75rem; margin: 0 auto 0.35rem; }
+.sk-layanan-price { width: 55%; height: 0.85rem; margin: 0 auto; }
+
+/* Orderan */
+.order-card.sk-card { pointer-events: none; }
+.order-card.sk-card::before { background: #e2e8f0; }
+.sk-order-icon { width: 60px; height: 60px; flex-shrink: 0; }
+.sk-order-status { width: 68px; height: 1.15rem; border-radius: 4px; margin-bottom: 0.4rem; }
+.sk-order-name { width: 70%; height: 1rem; margin-bottom: 0.35rem; }
+.sk-order-detail { width: 85%; height: 0.75rem; margin-bottom: 0.35rem; }
+.sk-order-date { width: 60%; height: 0.75rem; }
+.sk-order-price { width: 72px; height: 1rem; flex-shrink: 0; }
+
+/* Saat loading, lepaskan batas tinggi .order-list agar 4 kartu skeleton tidak terpotong */
+#orderan-container.skeleton { max-height: none; overflow: visible; }
+
+/* ---------- Pencarian (spec §4) ---------- */
+.order-toolbar { padding: 0 1.25rem; margin-bottom: 0.75rem; }
+.order-toolbar .search-field { position: relative; display: block; }
+.order-toolbar .search-field svg,
+.order-toolbar .search-field i {
+  position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
+  width: 18px; height: 18px; color: var(--text-muted); pointer-events: none;
+}
+.order-toolbar .search-field input {
+  width: 100%; min-height: 44px;
+  padding: 0.65rem 1rem 0.65rem 2.6rem;
+  border: 1px solid var(--border); border-radius: 12px;
+  background: var(--card-bg); color: var(--text-dark); font-size: 0.9rem; outline: none;
+}
+.order-toolbar .search-field input::placeholder { color: #64748b; }
+.order-toolbar .search-field input:focus-visible { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(0, 102, 255, 0.18); }
+
+/* ---------- Kontainer scroll 4,5 kartu (spec §4) ---------- */
+.order-scroll-shell { position: relative; margin-bottom: 0.25rem; }
+.order-scroll-shell::after {
+  content: '';
+  position: absolute; left: 1.25rem; right: 1.25rem; bottom: 0; height: 48px;
+  background: linear-gradient(to bottom, rgba(245, 247, 250, 0), var(--bg-color) 92%);
+  pointer-events: none; transition: opacity .2s ease;
+}
+.order-scroll-shell.is-end::after,
+.order-scroll-shell.is-short::after { opacity: 0; }
+
+.order-list.order-list-scroll {
+  --order-card-h: 108px;
+  --order-gap: 1rem;
+  /* 4 kartu penuh + separuh kartu ke-5 */
+  max-height: calc(4.5 * var(--order-card-h) + 4 * var(--order-gap) + 0.5rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: 0.25rem 1.25rem 1.5rem;
+  margin-bottom: 0;
+  scrollbar-width: none;
+}
+.order-list.order-list-scroll::-webkit-scrollbar { display: none; width: 0; }
+.order-list.order-list-scroll:focus-visible { outline: 3px solid rgba(0, 102, 255, 0.35); outline-offset: -3px; border-radius: 12px; }
+
+.order-scrollbar {
+  position: absolute; top: 6px; bottom: 6px; right: 7px; width: 6px;
+  border-radius: 99px; background: #e2e8f0; pointer-events: none; z-index: 3;
+}
+.order-scrollbar-thumb {
+  position: absolute; left: 0; right: 0; top: 0; height: 40%;
+  border-radius: 99px; background: rgba(0, 102, 255, 0.6);
+}
+.order-scroll-shell.is-short .order-scrollbar { display: none; }
+
+.order-scroll-hint {
+  display: flex; align-items: center; justify-content: center; gap: 0.35rem;
+  padding: 0.6rem 1.25rem 1.25rem; font-size: 0.78rem; font-weight: 500; color: #475569;
+}
+
+/* ---------- State error / kosong / pencarian (spec §6) ---------- */
+.state-box {
+  background: var(--card-bg); border-radius: 16px; padding: 1.5rem 1.25rem; text-align: center;
+  box-shadow: 0 4px 15px rgba(0,0,0,0.03);
+  display: flex; flex-direction: column; align-items: center; gap: 0.5rem;
+  width: 100%;
+}
+.state-icon { width: 52px; height: 52px; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin-bottom: 0.25rem; }
+.state-icon svg, .state-icon i { width: 26px; height: 26px; }
+.state-box h3 { font-size: 0.95rem; font-weight: 700; color: var(--text-dark); }
+.state-box p { font-size: 0.82rem; color: #475569; line-height: 1.45; }
+.state-error { border: 1px solid #fecaca; }
+.state-error .state-icon { background: #fee2e2; color: #b91c1c; }
+.state-empty .state-icon { background: var(--primary-light); color: var(--primary); }
+.state-search .state-icon { background: #f1f5f9; color: #475569; }
+.btn-retry {
+  margin-top: 0.5rem; min-height: 44px;
+  background: var(--primary); color: #fff; border: 0;
+  padding: 0.6rem 1.25rem; border-radius: 99px;
+  font-weight: 600; font-size: 0.85rem;
+  display: inline-flex; align-items: center; gap: 0.45rem; cursor: pointer;
+}
+.btn-retry svg, .btn-retry i { width: 16px; height: 16px; }
+.btn-retry:focus-visible { outline: 3px solid rgba(0, 102, 255, 0.35); outline-offset: 2px; }
+.btn-retry:disabled { opacity: 0.6; cursor: wait; }
+
+/* Banner tipis saat data cache tampil tetapi refresh gagal */
+.error-banner {
+  margin: 1rem 1.25rem;
+  display: flex; align-items: center; justify-content: space-between; gap: 0.75rem;
+  padding: 0.75rem 1rem; border-radius: 12px;
+  background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; font-size: 0.8rem;
+}
+.error-banner .btn-retry { margin-top: 0; min-height: 36px; padding: 0.4rem 0.9rem; font-size: 0.78rem; }
+
+/* ---------- Badge status 5 tahap + Diproses, latar terang (spec §5) ---------- */
+.order-status { display: inline-flex; align-items: center; gap: 0.3rem; }
+.order-status svg { width: 12px; height: 12px; }
+.order-card.status-diterima .order-status  { background: #dbeafe; color: #1e40af; }
+.order-card.status-dicuci .order-status    { background: #cffafe; color: #155e75; }
+.order-card.status-disetrika .order-status { background: #f3e8ff; color: #6b21a8; }
+.order-card.status-siap .order-status      { background: #ffedd5; color: #9a3412; }
+.order-card.status-selesai .order-status   { background: #dcfce7; color: #166534; }
+.order-card.status-diproses .order-status  { background: #e2e8f0; color: #334155; }
+
+.order-card.status-diterima::before  { background: #1d4ed8; }
+.order-card.status-dicuci::before    { background: #0e7490; }
+.order-card.status-disetrika::before { background: #7e22ce; }
+.order-card.status-siap::before      { background: #c2410c; }
+.order-card.status-selesai::before   { background: #15803d; }
+.order-card.status-diproses::before  { background: #475569; }
+
+.order-card.status-diterima .order-img  { background: #dbeafe; color: #1d4ed8; }
+.order-card.status-dicuci .order-img    { background: #cffafe; color: #0e7490; }
+.order-card.status-disetrika .order-img { background: #f3e8ff; color: #7e22ce; }
+.order-card.status-siap .order-img      { background: #ffedd5; color: #c2410c; }
+.order-card.status-selesai .order-img   { background: #dcfce7; color: #15803d; }
+.order-card.status-diproses .order-img  { background: #e2e8f0; color: #475569; }
+
+.order-card.status-selesai, .order-card.status-diproses { background: var(--card-bg); color: var(--text-dark); }
+
+.order-code { font-size: 0.7rem; color: var(--text-muted); font-weight: 600; }
+
+[hidden] { display: none !important; }

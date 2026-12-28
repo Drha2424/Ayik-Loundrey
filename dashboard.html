@@ -1,87 +1,91 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="id">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Dashboard - Ayik Loundrey</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="css/style.css">
-    <script src="https://unpkg.com/lucide@latest"></script>
+    <link rel="stylesheet" href="css/skeleton.css">
+    <script src="https://unpkg.com/lucide@1.96.0"></script>
 </head>
-<body>
+<body class="skeleton-dark">
     <div class="bg-glow"></div>
     <div class="bg-glow-2"></div>
+
+    <!-- Navigasi mobile (DESIGN_SPEC §7): header + bottom tab bar, tampil hanya <=768px -->
+    <header class="m-header">
+        <a href="dashboard.html" class="brand">Ayik Loundrey</a>
+        <button type="button" class="m-icon-btn danger" data-action="logout" aria-label="Logout"><i data-lucide="log-out" aria-hidden="true"></i></button>
+    </header>
+    <nav class="m-tabbar" aria-label="Navigasi admin">
+        <a href="dashboard.html" class="m-tab active" aria-current="page"><i data-lucide="layout-dashboard" aria-hidden="true"></i><span>Dashboard</span></a>
+        <a href="orderan.html" class="m-tab"><i data-lucide="shopping-bag" aria-hidden="true"></i><span>Orderan</span></a>
+        <a href="layanan.html" class="m-tab"><i data-lucide="layers" aria-hidden="true"></i><span>Layanan</span></a>
+        <a href="paket.html" class="m-tab"><i data-lucide="package" aria-hidden="true"></i><span>Paket</span></a>
+    </nav>
 
     <div class="app-container">
         <!-- Sidebar -->
         <aside class="sidebar fade-in">
             <a href="tampilan-public/index.html" class="brand" style="text-decoration: none; display: block; color: inherit; cursor: pointer;">Ayik Loundrey</a>
             <ul class="nav-links">
-                <li class="nav-item">
-                    <a href="dashboard.html" class="nav-link active">
-                        <i data-lucide="layout-dashboard"></i> Dashboard
-                    </a>
-                </li>
-                <li class="nav-item">
-                    <a href="orderan.html" class="nav-link">
-                        <i data-lucide="shopping-bag"></i> Data Orderan
-                    </a>
-                </li>
-                <li class="nav-item">
-                    <a href="layanan.html" class="nav-link">
-                        <i data-lucide="layers"></i> Master Layanan
-                    </a>
-                </li>
-                <li class="nav-item">
-                    <a href="paket.html" class="nav-link">
-                        <i data-lucide="package"></i> Master Paket
-                    </a>
-                </li>
+                <li class="nav-item"><a href="dashboard.html" class="nav-link active" aria-current="page"><i data-lucide="layout-dashboard"></i> Dashboard</a></li>
+                <li class="nav-item"><a href="orderan.html" class="nav-link"><i data-lucide="shopping-bag"></i> Data Orderan</a></li>
+                <li class="nav-item"><a href="layanan.html" class="nav-link"><i data-lucide="layers"></i> Master Layanan</a></li>
+                <li class="nav-item"><a href="paket.html" class="nav-link"><i data-lucide="package"></i> Master Paket</a></li>
             </ul>
-            <button onclick="logout()" class="btn btn-danger" style="margin-top: auto">
-                <i data-lucide="log-out"></i> Logout
-            </button>
+            <button type="button" data-action="logout" class="btn btn-danger" style="margin-top: auto"><i data-lucide="log-out"></i> Keluar</button>
         </aside>
 
         <!-- Main Content -->
         <main class="main-content fade-in" style="animation-delay: 0.1s">
             <div class="page-header">
                 <div>
-                    <h1>Overview</h1>
-                    <p style="color: var(--text-muted)">Welcome back to admin dashboard</p>
+                    <h1>Ringkasan</h1>
+                    <p style="color: var(--text-muted)">Selamat datang kembali di dashboard admin</p>
                 </div>
             </div>
 
+            <div id="error-banner" class="error-banner" role="alert" hidden></div>
+
             <!-- Stats Grid -->
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1.5rem; margin-bottom: 2rem;">
+            <div class="stats-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1.5rem; margin-bottom: 2rem;">
                 <div class="glass-card">
                     <div style="color: var(--text-muted); margin-bottom: 0.5rem">Total Layanan</div>
-                    <h2 id="total-layanan" style="font-size: 2.5rem">-</h2>
+                    <h2 id="total-layanan" style="font-size: 2.5rem"><span class="sk sk-stat-value" aria-hidden="true"></span></h2>
                 </div>
                 <div class="glass-card">
                     <div style="color: var(--text-muted); margin-bottom: 0.5rem">Total Paket</div>
-                    <h2 id="total-paket" style="font-size: 2.5rem">-</h2>
+                    <h2 id="total-paket" style="font-size: 2.5rem"><span class="sk sk-stat-value" aria-hidden="true"></span></h2>
                 </div>
                 <div class="glass-card">
-                    <div style="color: var(--text-muted); margin-bottom: 0.5rem">Total Orderan (Diproses)</div>
-                    <h2 id="total-orderan" style="font-size: 2.5rem; color: var(--primary)">-</h2>
+                    <div style="color: var(--text-muted); margin-bottom: 0.5rem">Total Orderan Aktif</div>
+                    <h2 id="total-orderan" style="font-size: 2.5rem; color: var(--primary)"><span class="sk sk-stat-value" aria-hidden="true"></span></h2>
                 </div>
             </div>
 
             <!-- Recent Orders -->
             <div class="glass-card">
-                <h3 style="margin-bottom: 1.5rem">Recent Orders</h3>
+                <h3 style="margin-bottom: 1.5rem">Pesanan Terbaru</h3>
                 <div class="table-container">
                     <table>
                         <thead>
                             <tr>
                                 <th>Pelanggan</th>
-                                <th>Layanan & Paket</th>
+                                <th>Layanan &amp; Paket</th>
                                 <th>Total Harga</th>
                                 <th>Status</th>
                             </tr>
                         </thead>
-                        <tbody id="recent-orders-table">
-                            <tr><td colspan="4" style="text-align:center">Loading...</td></tr>
+                        <tbody id="recent-orders-table" aria-busy="true">
+                            <tr class="sr-only"><td colspan="4">Memuat data…</td></tr>
+                            <tr class="skeleton-row" aria-hidden="true"><td data-label="Pelanggan"><span class="sk sk-td" style="width:32px;"></span></td><td data-label="Layanan &amp; Paket"><span class="sk sk-td" style="width:70%;"></span></td><td data-label="Total Harga"><span class="sk sk-td" style="width:70%;"></span></td><td data-label="Status"><span class="sk sk-badge sk-pill" style="width:84px;"></span></td></tr>
+                            <tr class="skeleton-row" aria-hidden="true"><td data-label="Pelanggan"><span class="sk sk-td" style="width:32px;"></span></td><td data-label="Layanan &amp; Paket"><span class="sk sk-td" style="width:70%;"></span></td><td data-label="Total Harga"><span class="sk sk-td" style="width:70%;"></span></td><td data-label="Status"><span class="sk sk-badge sk-pill" style="width:84px;"></span></td></tr>
+                            <tr class="skeleton-row" aria-hidden="true"><td data-label="Pelanggan"><span class="sk sk-td" style="width:32px;"></span></td><td data-label="Layanan &amp; Paket"><span class="sk sk-td" style="width:70%;"></span></td><td data-label="Total Harga"><span class="sk sk-td" style="width:70%;"></span></td><td data-label="Status"><span class="sk sk-badge sk-pill" style="width:84px;"></span></td></tr>
+                            <tr class="skeleton-row" aria-hidden="true"><td data-label="Pelanggan"><span class="sk sk-td" style="width:32px;"></span></td><td data-label="Layanan &amp; Paket"><span class="sk sk-td" style="width:70%;"></span></td><td data-label="Total Harga"><span class="sk sk-td" style="width:70%;"></span></td><td data-label="Status"><span class="sk sk-badge sk-pill" style="width:84px;"></span></td></tr>
+                            <tr class="skeleton-row" aria-hidden="true"><td data-label="Pelanggan"><span class="sk sk-td" style="width:32px;"></span></td><td data-label="Layanan &amp; Paket"><span class="sk sk-td" style="width:70%;"></span></td><td data-label="Total Harga"><span class="sk sk-td" style="width:70%;"></span></td><td data-label="Status"><span class="sk sk-badge sk-pill" style="width:84px;"></span></td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -91,47 +95,53 @@
 
     <script src="js/api.js"></script>
     <script>
-        lucide.createIcons();
+        const banner = document.getElementById('error-banner');
+        const tbody = document.getElementById('recent-orders-table');
 
-        async function loadDashboard() {
-            try {
-                const [layanan, paket, orderan] = await Promise.all([
-                    fetchAPI('/layanan'),
-                    fetchAPI('/paket'),
-                    fetchAPI('/orderan')
-                ]);
+        function renderDashboard(data) {
+            const layanan = Array.isArray(data.layanan) ? data.layanan : [];
+            const paket = Array.isArray(data.paket) ? data.paket : [];
+            const orderan = Array.isArray(data.orderan) ? data.orderan : [];
 
-                document.getElementById('total-layanan').textContent = layanan.data.length;
-                document.getElementById('total-paket').textContent = paket.data.length;
-                
-                const activeOrders = orderan.data.filter(o => o.status === 'Diproses');
-                document.getElementById('total-orderan').textContent = activeOrders.length;
+            document.getElementById('total-layanan').textContent = layanan.length;
+            document.getElementById('total-paket').textContent = paket.length;
+            document.getElementById('total-orderan').textContent = orderan.filter(o => isActiveStatus(o.status)).length;
 
-                // Load recent 5 orders
-                const recent = orderan.data.slice(-5).reverse();
-                const tbody = document.getElementById('recent-orders-table');
-                
-                if (recent.length === 0) {
-                    tbody.innerHTML = '<tr><td colspan="4" style="text-align:center">No recent orders</td></tr>';
-                    return;
-                }
+            const recent = [...orderan]
+                .sort((a, b) => new Date(b.waktu_masuk) - new Date(a.waktu_masuk) || (b.id_orderan - a.id_orderan))
+                .slice(0, 5);
 
-                tbody.innerHTML = recent.map(o => `
-                    <tr>
-                        <td style="font-weight: 500">${o.nama_pelanggan}</td>
-                        <td>${o.layanan.nama_layanan} - ${o.paket.nama_paket}</td>
-                        <td>Rp ${o.total_harga.toLocaleString()}</td>
-                        <td>
-                            <span class="status-badge ${o.status === 'Selesai' ? 'status-selesai' : 'status-proses'}">
-                                ${o.status}
-                            </span>
-                        </td>
-                    </tr>
-                `).join('');
-                
-            } catch (err) {
-                console.error('Failed to load dashboard', err);
+            tbody.removeAttribute('aria-busy');
+            if (recent.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4" style="text-align:center">Belum ada pesanan terbaru</td></tr>';
+                return;
             }
+
+            tbody.innerHTML = recent.map(o => '<tr>' +
+                '<td style="font-weight: 500">' + escapeHtml(o.nama_pelanggan) + '</td>' +
+                '<td>' + escapeHtml(o.layanan ? o.layanan.nama_layanan : '-') + ' - ' + escapeHtml(o.paket ? o.paket.nama_paket : '-') + '</td>' +
+                '<td>' + escapeHtml(formatRupiah(o.total_harga)) + '</td>' +
+                '<td>' + statusBadgeHtml(o.status) + '</td>' +
+                '</tr>').join('');
+        }
+
+        function loadDashboard(fresh = false) {
+            hideErrorBanner(banner);
+            return loadResource('bootstrap', '/bootstrap', {
+                fresh,
+                onData: (data) => renderDashboard(data),
+                onError: (err, meta) => {
+                    if (!meta.hasCache) {
+                        ['total-layanan', 'total-paket', 'total-orderan'].forEach(id => { document.getElementById(id).textContent = '-'; });
+                        tbody.innerHTML = '<tr><td colspan="4" style="text-align:center">Data gagal dimuat</td></tr>';
+                        tbody.removeAttribute('aria-busy');
+                    }
+                    showErrorBanner(banner, meta.hasCache
+                        ? 'Tidak dapat memperbarui data. Menampilkan data terakhir yang tersimpan.'
+                        : 'Gagal memuat data dashboard. ' + err.message, () => loadDashboard(true),
+                        meta.hasCache ? {} : { tbody, cols: 4, title: 'Gagal memuat data dashboard' });
+                }
+            });
         }
 
         loadDashboard();

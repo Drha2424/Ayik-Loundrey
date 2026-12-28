@@ -1,27 +1,42 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="id">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Layanan - Ayik Loundrey</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="css/style.css">
-    <script src="https://unpkg.com/lucide@latest"></script>
+    <link rel="stylesheet" href="css/skeleton.css">
+    <script src="https://unpkg.com/lucide@1.96.0"></script>
 </head>
-<body>
+<body class="skeleton-dark">
     <div class="bg-glow"></div>
     <div class="bg-glow-2"></div>
 
+    <!-- Navigasi mobile (DESIGN_SPEC §7): header + bottom tab bar, tampil hanya <=768px -->
+    <header class="m-header">
+        <a href="dashboard.html" class="brand">Ayik Loundrey</a>
+        <button type="button" class="m-icon-btn danger" data-action="logout" aria-label="Logout"><i data-lucide="log-out" aria-hidden="true"></i></button>
+    </header>
+    <nav class="m-tabbar" aria-label="Navigasi admin">
+        <a href="dashboard.html" class="m-tab"><i data-lucide="layout-dashboard" aria-hidden="true"></i><span>Dashboard</span></a>
+        <a href="orderan.html" class="m-tab"><i data-lucide="shopping-bag" aria-hidden="true"></i><span>Orderan</span></a>
+        <a href="layanan.html" class="m-tab active" aria-current="page"><i data-lucide="layers" aria-hidden="true"></i><span>Layanan</span></a>
+        <a href="paket.html" class="m-tab"><i data-lucide="package" aria-hidden="true"></i><span>Paket</span></a>
+    </nav>
+
     <div class="app-container">
         <!-- Sidebar -->
-        <aside class="sidebar">
+        <aside class="sidebar fade-in">
             <a href="tampilan-public/index.html" class="brand" style="text-decoration: none; display: block; color: inherit; cursor: pointer;">Ayik Loundrey</a>
             <ul class="nav-links">
                 <li class="nav-item"><a href="dashboard.html" class="nav-link"><i data-lucide="layout-dashboard"></i> Dashboard</a></li>
                 <li class="nav-item"><a href="orderan.html" class="nav-link"><i data-lucide="shopping-bag"></i> Data Orderan</a></li>
-                <li class="nav-item"><a href="layanan.html" class="nav-link active"><i data-lucide="layers"></i> Master Layanan</a></li>
+                <li class="nav-item"><a href="layanan.html" class="nav-link active" aria-current="page"><i data-lucide="layers"></i> Master Layanan</a></li>
                 <li class="nav-item"><a href="paket.html" class="nav-link"><i data-lucide="package"></i> Master Paket</a></li>
             </ul>
-            <button onclick="logout()" class="btn btn-danger" style="margin-top: auto"><i data-lucide="log-out"></i> Logout</button>
+            <button type="button" data-action="logout" class="btn btn-danger" style="margin-top: auto"><i data-lucide="log-out"></i> Keluar</button>
         </aside>
 
         <!-- Main Content -->
@@ -29,24 +44,33 @@
             <div class="page-header">
                 <div>
                     <h1>Master Layanan</h1>
-                    <p style="color: var(--text-muted)">Manage laundry services and prices</p>
+                    <p style="color: var(--text-muted)">Kelola jenis layanan laundry dan harganya</p>
                 </div>
-                <button class="btn" onclick="openModal()"><i data-lucide="plus"></i> Tambah Layanan</button>
+                <button type="button" class="btn" id="btn-tambah"><i data-lucide="plus"></i> Tambah Layanan</button>
             </div>
 
+            <div id="error-banner" class="error-banner" role="alert" hidden></div>
+
             <div class="glass-card">
+                <div class="toolbar">
+                    <div class="search-field">
+                        <input type="search" id="search-input" placeholder="Cari nama layanan atau ID" aria-label="Cari layanan" autocomplete="off">
+                    </div>
+                    <span class="toolbar-info" id="result-info"></span>
+                </div>
                 <div class="table-container">
                     <table>
                         <thead>
                             <tr>
-                                <th>ID</th>
-                                <th>Nama Layanan</th>
-                                <th>Harga / Kg</th>
-                                <th style="text-align:right">Aksi</th>
+                                <th>ID</th><th>Nama Layanan</th><th>Harga / Kg</th><th style="text-align:right">Aksi</th>
                             </tr>
                         </thead>
-                        <tbody id="layanan-table">
-                            <tr><td colspan="4" style="text-align:center">Loading...</td></tr>
+                        <tbody id="layanan-table" aria-busy="true">
+                            <tr class="sr-only"><td colspan="4">Memuat data…</td></tr>
+                            <tr class="skeleton-row" aria-hidden="true"><td data-label="ID"><span class="sk sk-td" style="width:32px;"></span></td><td data-label="Nama Layanan"><span class="sk sk-td" style="width:70%;"></span></td><td data-label="Harga / Kg"><span class="sk sk-td" style="width:70%;"></span></td><td data-label="Aksi"><span class="sk-actions"><span class="sk sk-action"></span><span class="sk sk-action"></span></span></td></tr>
+                            <tr class="skeleton-row" aria-hidden="true"><td data-label="ID"><span class="sk sk-td" style="width:32px;"></span></td><td data-label="Nama Layanan"><span class="sk sk-td" style="width:70%;"></span></td><td data-label="Harga / Kg"><span class="sk sk-td" style="width:70%;"></span></td><td data-label="Aksi"><span class="sk-actions"><span class="sk sk-action"></span><span class="sk sk-action"></span></span></td></tr>
+                            <tr class="skeleton-row" aria-hidden="true"><td data-label="ID"><span class="sk sk-td" style="width:32px;"></span></td><td data-label="Nama Layanan"><span class="sk sk-td" style="width:70%;"></span></td><td data-label="Harga / Kg"><span class="sk sk-td" style="width:70%;"></span></td><td data-label="Aksi"><span class="sk-actions"><span class="sk sk-action"></span><span class="sk sk-action"></span></span></td></tr>
+                            <tr class="skeleton-row" aria-hidden="true"><td data-label="ID"><span class="sk sk-td" style="width:32px;"></span></td><td data-label="Nama Layanan"><span class="sk sk-td" style="width:70%;"></span></td><td data-label="Harga / Kg"><span class="sk sk-td" style="width:70%;"></span></td><td data-label="Aksi"><span class="sk-actions"><span class="sk sk-action"></span><span class="sk sk-action"></span></span></td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -59,21 +83,21 @@
         <div class="glass-card modal">
             <div class="modal-header">
                 <h3 id="modalTitle">Tambah Layanan</h3>
-                <button class="close-btn" onclick="closeModal()"><i data-lucide="x"></i></button>
+                <button type="button" class="close-btn" data-action="close" aria-label="Tutup"><i data-lucide="x"></i></button>
             </div>
             <form id="formLayanan">
                 <input type="hidden" id="id_layanan">
                 <div class="input-group">
-                    <label>Nama Layanan</label>
-                    <input type="text" id="nama_layanan" required>
+                    <label for="nama_layanan">Nama Layanan</label>
+                    <input type="text" id="nama_layanan" maxlength="100" required>
                 </div>
                 <div class="input-group">
-                    <label>Harga per Kg (Rp)</label>
-                    <input type="number" id="harga_per_kg" required>
+                    <label for="harga_per_kg">Harga per Kg (Rp)</label>
+                    <input type="number" id="harga_per_kg" min="0" step="1" required>
                 </div>
                 <div style="display:flex; justify-content:flex-end; gap:1rem">
-                    <button type="button" class="btn btn-danger" onclick="closeModal()">Batal</button>
-                    <button type="submit" class="btn">Simpan</button>
+                    <button type="button" class="btn btn-danger" data-action="close">Batal</button>
+                    <button type="submit" class="btn" id="btn-simpan">Simpan</button>
                 </div>
             </form>
         </div>
@@ -81,9 +105,22 @@
 
     <script src="js/api.js"></script>
     <script>
-        lucide.createIcons();
+        const COLS = 4;
         const modal = document.getElementById('modalLayanan');
         const form = document.getElementById('formLayanan');
+        const tbody = document.getElementById('layanan-table');
+        const banner = document.getElementById('error-banner');
+        let items = [];
+        let loaded = false;
+        let search = '';
+
+        const skeletonHtml = () => Array.from({ length: 4 }).map(() =>
+            '<tr class="skeleton-row" aria-hidden="true"><td data-label="ID"><span class="sk sk-td" style="width:32px;"></span></td><td data-label="Nama Layanan"><span class="sk sk-td" style="width:70%;"></span></td><td data-label="Harga / Kg"><span class="sk sk-td" style="width:70%;"></span></td><td data-label="Aksi"><span class="sk-actions"><span class="sk sk-action"></span><span class="sk sk-action"></span></span></td></tr>'
+        ).join('');
+
+        const actionButtons = (id) =>
+            '<button type="button" class="btn" style="padding:0.5rem; background:rgba(59,130,246,0.2)" data-action="edit" data-id="' + escapeHtml(id) + '" aria-label="Edit"><i data-lucide="edit-2" style="width:16px;height:16px"></i></button> ' +
+            '<button type="button" class="btn btn-danger" style="padding:0.5rem" data-action="delete" data-id="' + escapeHtml(id) + '" aria-label="Hapus"><i data-lucide="trash-2" style="width:16px;height:16px"></i></button>';
 
         const openModal = (data = null) => {
             document.getElementById('modalTitle').textContent = data ? 'Edit Layanan' : 'Tambah Layanan';
@@ -95,56 +132,111 @@
 
         const closeModal = () => modal.classList.remove('active');
 
-        const loadData = async () => {
-            const tbody = document.getElementById('layanan-table');
-            try {
-                const res = await fetchAPI('/layanan');
-                if (res.data.length === 0) {
-                    tbody.innerHTML = '<tr><td colspan="4" style="text-align:center">Tidak ada data</td></tr>';
-                    return;
-                }
-                tbody.innerHTML = res.data.map(item => `
-                    <tr>
-                        <td>#${item.id_layanan}</td>
-                        <td style="font-weight:500">${item.nama_layanan}</td>
-                        <td>Rp ${item.harga_per_kg.toLocaleString()}</td>
-                        <td style="text-align:right">
-                            <button class="btn" style="padding:0.5rem; background:rgba(59,130,246,0.2)" onclick='openModal(${JSON.stringify(item)})'><i data-lucide="edit-2" style="width:16px;height:16px"></i></button>
-                            <button class="btn btn-danger" style="padding:0.5rem" onclick="deleteData(${item.id_layanan})"><i data-lucide="trash-2" style="width:16px;height:16px"></i></button>
-                        </td>
-                    </tr>
-                `).join('');
-                lucide.createIcons();
-            } catch (err) {
-                console.error(err);
-            }
-        };
+        document.getElementById('btn-tambah').addEventListener('click', () => openModal());
+        document.querySelectorAll('[data-action="close"]').forEach(b => b.addEventListener('click', closeModal));
 
-        const deleteData = async (id) => {
-            if(!confirm('Yakin ingin menghapus layanan ini?')) return;
+        // Event delegation: cari item berdasarkan data-id dari state memori
+        tbody.addEventListener('click', (e) => {
+            const btn = e.target.closest('button[data-action]');
+            if (!btn) return;
+            const id = Number(btn.dataset.id);
+            const item = items.find(i => Number(i.id_layanan) === id);
+            if (btn.dataset.action === 'edit' && item) openModal(item);
+            if (btn.dataset.action === 'delete') deleteData(id, btn);
+        });
+
+        function renderTable() {
+            tbody.removeAttribute('aria-busy');
+            const q = search.trim().toLowerCase().replace(/^#/, '');
+            const list = q
+                ? items.filter(i => String(i.nama_layanan ?? '').toLowerCase().includes(q) || String(i.id_layanan).includes(q))
+                : items;
+            document.getElementById('result-info').textContent = loaded ? list.length + ' layanan' : '';
+
+            if (list.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="' + COLS + '" style="text-align:center">' + (q ? 'Data tidak ditemukan' : 'Tidak ada data') + '</td></tr>';
+                return;
+            }
+            tbody.innerHTML = list.map(item => {
+                return '<tr>' +
+                    '<td>#' + escapeHtml(item.id_layanan) + '</td>' +
+                    '<td style="font-weight:500">' + escapeHtml(item.nama_layanan) + '</td>' +
+                    '<td>' + escapeHtml(formatRupiah(item.harga_per_kg)) + '</td>' +
+                    '<td style="text-align:right">' + actionButtons(item.id_layanan) + '</td>' +
+                '</tr>';
+            }).join('');
+            refreshIcons();
+        }
+
+        document.getElementById('search-input').addEventListener('input', (e) => {
+            search = e.target.value;
+            if (loaded) renderTable();
+        });
+
+        function loadData(fresh = false) {
+            hideErrorBanner(banner);
+            if (!loaded) {
+                tbody.innerHTML = skeletonHtml();
+                tbody.setAttribute('aria-busy', 'true');
+            }
+            return loadResource('layanan', '/layanan', {
+                fresh,
+                onData: (data) => {
+                    items = Array.isArray(data) ? data : [];
+                    loaded = true;
+                    renderTable();
+                },
+                onError: (err, meta) => {
+                    if (!meta.hasCache) {
+                        tbody.removeAttribute('aria-busy');
+                        tbody.innerHTML = '<tr><td colspan="' + COLS + '" style="text-align:center">Data gagal dimuat</td></tr>';
+                    }
+                    showErrorBanner(banner, meta.hasCache
+                        ? 'Tidak dapat memperbarui data. Menampilkan data terakhir yang tersimpan.'
+                        : 'Gagal memuat data layanan. ' + err.message, () => loadData(true),
+                        meta.hasCache ? {} : { tbody, cols: 4, title: 'Gagal memuat data layanan' });
+                }
+            });
+        }
+
+        async function deleteData(id, btn) {
+            if (!confirm('Yakin ingin menghapus layanan ini?')) return;
+            const restore = setButtonLoading(btn, btn.textContent.trim() ? 'Menghapus...' : '');
             try {
-                await fetchAPI(`/layanan/${id}`, { method: 'DELETE' });
-                loadData();
-            } catch (err) { alert(err.message); }
-        };
+                await fetchAPI('/layanan/' + encodeURIComponent(id), { method: 'DELETE' });
+                invalidateAfterMutation();
+                await loadData(true);
+            } catch (err) {
+                alert(err.message);
+            } finally {
+                restore();
+            }
+        }
 
         form.addEventListener('submit', async (e) => {
             e.preventDefault();
+            const submitBtn = document.getElementById('btn-simpan');
+            if (submitBtn && submitBtn.disabled) return;
             const id = document.getElementById('id_layanan').value;
-            const payload = {
-                nama_layanan: document.getElementById('nama_layanan').value,
-                harga_per_kg: parseInt(document.getElementById('harga_per_kg').value)
-            };
-
+                const payload = {
+                    nama_layanan: document.getElementById('nama_layanan').value,
+                    harga_per_kg: parseInt(document.getElementById('harga_per_kg').value, 10)
+                };
+            const restore = setButtonLoading(document.getElementById('btn-simpan'), 'Menyimpan...');
             try {
                 if (id) {
-                    await fetchAPI(`/layanan/${id}`, { method: 'PUT', body: JSON.stringify(payload) });
+                    await fetchAPI('/layanan/' + encodeURIComponent(id), { method: 'PUT', body: JSON.stringify(payload) });
                 } else {
                     await fetchAPI('/layanan', { method: 'POST', body: JSON.stringify(payload) });
                 }
                 closeModal();
-                loadData();
-            } catch (err) { alert(err.message); }
+                invalidateAfterMutation();
+                await loadData(true);
+            } catch (err) {
+                alert(err.message);
+            } finally {
+                restore();
+            }
         });
 
         loadData();
