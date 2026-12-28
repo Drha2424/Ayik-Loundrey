@@ -85,6 +85,29 @@
                 </div>
             </div>
 
+            <!-- Pengaturan Nomor WhatsApp -->
+            <div class="glass-card wa-settings-card" style="margin-bottom: 2rem;">
+                <div class="wa-settings-head">
+                    <div>
+                        <h3 class="wa-settings-title"><i data-lucide="message-circle" aria-hidden="true"></i> Pengaturan Nomor WhatsApp</h3>
+                        <p class="wa-settings-sub">Nomor tujuan tombol Chat WhatsApp di halaman publik.</p>
+                    </div>
+                    <span class="wa-current-badge" id="wa-current-badge">Aktif: <strong>6281238704800</strong></span>
+                </div>
+                <form id="wa-settings-form" class="wa-settings-form" novalidate>
+                    <div class="wa-input-wrap">
+                        <label for="wa-number-input" class="sr-only">Nomor WhatsApp</label>
+                        <input type="tel" id="wa-number-input" name="whatsapp_number" inputmode="tel" autocomplete="off" placeholder="Contoh: 081238704800 atau 6281238704800" required>
+                        <span class="wa-helper">Bisa ketik <code>08...</code> atau <code>628...</code> (otomatis disimpan sebagai <code>628...</code>).</span>
+                    </div>
+                    <div class="wa-settings-actions">
+                        <button type="submit" id="wa-save-btn" class="btn btn-primary"><i data-lucide="save"></i> Simpan</button>
+                        <a id="wa-test-link" href="https://wa.me/6281238704800" target="_blank" rel="noopener noreferrer" class="btn btn-wa-test"><i data-lucide="external-link"></i> Tes Buka WA</a>
+                    </div>
+                </form>
+                <div id="wa-feedback" class="wa-feedback" role="status" aria-live="polite" hidden></div>
+            </div>
+
             <!-- Recent Orders -->
             <div class="glass-card">
                 <h3 style="margin-bottom: 1.5rem">Pesanan Terbaru</h3>
@@ -116,6 +139,26 @@
     <script>
         const banner = document.getElementById('error-banner');
         const tbody = document.getElementById('recent-orders-table');
+        const waForm = document.getElementById('wa-settings-form');
+        const waInput = document.getElementById('wa-number-input');
+        const waSaveBtn = document.getElementById('wa-save-btn');
+        const waBadge = document.getElementById('wa-current-badge');
+        const waTestLink = document.getElementById('wa-test-link');
+        const waFeedback = document.getElementById('wa-feedback');
+
+        function renderWhatsappSetting(num) {
+            const clean = typeof num === 'string' && /^\d{10,15}$/.test(num) ? num : '6281238704800';
+            if (waBadge) waBadge.innerHTML = 'Aktif: <strong>' + escapeHtml(clean) + '</strong>';
+            if (waTestLink) waTestLink.setAttribute('href', 'https://wa.me/' + clean);
+            if (waInput && document.activeElement !== waInput) waInput.value = clean;
+        }
+
+        function showWaFeedback(msg, isError = false) {
+            if (!waFeedback) return;
+            waFeedback.textContent = msg;
+            waFeedback.className = 'wa-feedback ' + (isError ? 'is-error' : 'is-success');
+            waFeedback.hidden = false;
+        }
 
         let dashboardData = null;
 
@@ -128,6 +171,7 @@
             document.getElementById('total-layanan').textContent = layanan.length;
             document.getElementById('total-paket').textContent = paket.length;
             document.getElementById('total-orderan').textContent = orderan.filter(o => isActiveStatus(o.status)).length;
+            renderWhatsappSetting(data.whatsapp_number);
 
             const recent = [...orderan]
                 .sort((a, b) => new Date(b.waktu_masuk) - new Date(a.waktu_masuk) || (b.id_orderan - a.id_orderan))
@@ -196,6 +240,42 @@
                 showErrorBanner(banner, 'Gagal mengubah status orderan #' + id + '. ' + err.message);
             }
         });
+
+        if (waForm) {
+            waForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                if (waFeedback) waFeedback.hidden = true;
+                const raw = waInput ? waInput.value.trim() : '';
+                if (!raw) {
+                    showWaFeedback('Nomor WhatsApp wajib diisi.', true);
+                    return;
+                }
+                const origHtml = waSaveBtn.innerHTML;
+                waSaveBtn.disabled = true;
+                waSaveBtn.textContent = 'Menyimpan…';
+                try {
+                    const res = await fetchAPI('/settings/whatsapp', {
+                        method: 'PUT',
+                        body: JSON.stringify({ whatsapp_number: raw })
+                    });
+                    const saved = res && res.data && res.data.whatsapp_number ? res.data.whatsapp_number : raw;
+                    if (dashboardData) {
+                        dashboardData.whatsapp_number = saved;
+                        writeCache('bootstrap', dashboardData);
+                    }
+                    if (waInput) waInput.value = saved;
+                    renderWhatsappSetting(saved);
+                    invalidateAfterMutation('settings');
+                    showWaFeedback('Nomor WhatsApp berhasil disimpan (' + saved + ') dan disinkronkan ke halaman publik.');
+                } catch (err) {
+                    showWaFeedback('Gagal menyimpan nomor WhatsApp. ' + err.message, true);
+                } finally {
+                    waSaveBtn.disabled = false;
+                    waSaveBtn.innerHTML = origHtml;
+                    if (window.lucide) lucide.createIcons();
+                }
+            });
+        }
 
         loadDashboard();
     </script>

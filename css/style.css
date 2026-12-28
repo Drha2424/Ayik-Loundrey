@@ -816,3 +816,138 @@ html[data-theme="light"] .status-btn-selesai.is-active {
     font-size: 0.78rem;
   }
 }
+
+/* ==========================================================================
+   Kartu Pengaturan Nomor WhatsApp Admin (PR #7)
+   ========================================================================== */
+.wa-settings-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+}
+.wa-settings-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.2rem;
+}
+.wa-settings-title svg, .wa-settings-title i {
+  width: 20px;
+  height: 20px;
+  color: #22c55e;
+}
+.wa-settings-sub {
+  color: var(--text-muted);
+  font-size: 0.88rem;
+}
+.wa-current-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.35rem 0.8rem;
+  border-radius: 99px;
+  background: rgba(34, 197, 94, 0.16);
+  border: 1px solid rgba(74, 222, 128, 0.35);
+  color: #86efac;
+  font-size: 0.82rem;
+  white-space: nowrap;
+}
+.wa-settings-form {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.85rem;
+  flex-wrap: wrap;
+}
+.wa-input-wrap {
+  flex: 1 1 260px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+.wa-input-wrap input {
+  width: 100%;
+  padding: 0.72rem 0.9rem;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: rgba(15, 23, 42, 0.55);
+  color: var(--text-main);
+  font-family: inherit;
+  font-size: 0.95rem;
+}
+.wa-input-wrap input:focus {
+  outline: none;
+  border-color: var(--primary);
+}
+.wa-helper {
+  color: var(--text-muted);
+  font-size: 0.78rem;
+}
+.wa-settings-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+.btn-wa-test {
+  background: #15803d;
+  color: #ffffff;
+  text-decoration: none;
+}
+.btn-wa-test:hover {
+  background: #166534;
+  color: #ffffff;
+}
+.wa-feedback {
+  margin-top: 0.8rem;
+  padding: 0.65rem 0.85rem;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+.wa-feedback.is-success {
+  background: rgba(16, 185, 129, 0.16);
+  border: 1px solid rgba(52, 211, 153, 0.4);
+  color: #6ee7b7;
+}
+.wa-feedback.is-error {
+  background: rgba(239, 68, 68, 0.16);
+  border: 1px solid rgba(248, 113, 113, 0.4);
+  color: #fca5a5;
+}
+
+/* Light Mode — Pengaturan Nomor WhatsApp (WCAG 2.1 AA) */
+html[data-theme="light"] .wa-settings-title svg,
+html[data-theme="light"] .wa-settings-title i { color: #15803d; }
+html[data-theme="light"] .wa-current-badge {
+  background: #dcfce7;
+  border-color: #86efac;
+  color: #166534;
+}
+html[data-theme="light"] .wa-input-wrap input {
+  background: #ffffff;
+  color: #0f172a;
+  border-color: #cbd5e1;
+}
+html[data-theme="light"] .wa-feedback.is-success {
+  background: #dcfce7;
+  border-color: #86efac;
+  color: #166534;
+}
+html[data-theme="light"] .wa-feedback.is-error {
+  background: #fee2e2;
+  border-color: #fca5a5;
+  color: #991b1b;
+}
+
+@media (max-width: 768px) {
+  .wa-settings-actions {
+    width: 100%;
+  }
+  .wa-settings-actions .btn {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+}

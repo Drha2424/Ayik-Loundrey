@@ -134,3 +134,41 @@ export function computeTotalHarga({ berat_laundry, harga_per_kg, biaya_tambahan 
 export function computeEstimasi(waktuMasuk, durasiJam) {
   return new Date(new Date(waktuMasuk).getTime() + Number(durasiJam) * 60 * 60 * 1000);
 }
+
+export const DEFAULT_WHATSAPP_NUMBER = '6281238704800';
+
+/**
+ * Normalisasi nomor WhatsApp Indonesia ke format digit bersih 628...
+ * Menerima format 08..., +628..., 628..., atau 8... dengan spasi/strip/tanda kurung.
+ */
+export function normalizeWhatsappNumber(value) {
+  if (typeof value !== 'string' && typeof value !== 'number') {
+    throw badRequest('Nomor WhatsApp wajib diisi');
+  }
+  const raw = String(value).trim();
+  if (!raw) throw badRequest('Nomor WhatsApp wajib diisi');
+  if (/[^0-9+\s\-().]/.test(raw)) {
+    throw badRequest('Nomor WhatsApp hanya boleh berisi angka, spasi, tanda +, -, atau kurung');
+  }
+  let digits = raw.replace(/[\s\-().]/g, '').replace(/^\+/, '');
+  if (digits.startsWith('08')) {
+    digits = '62' + digits.slice(1);
+  } else if (digits.startsWith('8')) {
+    digits = '62' + digits;
+  }
+  if (!/^628\d+$/.test(digits)) {
+    throw badRequest('Nomor WhatsApp harus nomor Indonesia (diawali 08 atau 628)');
+  }
+  if (digits.length < 10 || digits.length > 15) {
+    throw badRequest('Nomor WhatsApp harus terdiri dari 10 sampai 15 digit');
+  }
+  return digits;
+}
+
+export function parseWhatsappBody(body) {
+  ensureObject(body);
+  if (!has(body, 'whatsapp_number')) {
+    throw badRequest('whatsapp_number wajib diisi');
+  }
+  return { whatsapp_number: normalizeWhatsappNumber(body.whatsapp_number) };
+}

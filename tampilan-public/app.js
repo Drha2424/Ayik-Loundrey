@@ -61,10 +61,13 @@ const writeCache = (data) => {
 // ---------------------------------------------------------------------------
 // State
 // ---------------------------------------------------------------------------
+const DEFAULT_WA_NUMBER = '6281238704800';
+
 const state = {
     paket: [],
     layanan: [],
     orderan: [],
+    whatsapp_number: DEFAULT_WA_NUMBER,
     search: '',
     statusFilter: '',
     loaded: false
@@ -302,10 +305,21 @@ function syncOrderScroll() {
     }
 }
 
+function renderWhatsappLinks() {
+    const num = /^\d{10,15}$/.test(String(state.whatsapp_number || ''))
+        ? String(state.whatsapp_number)
+        : DEFAULT_WA_NUMBER;
+    const href = 'https://wa.me/' + num;
+    document.querySelectorAll('a[data-wa-link]').forEach((a) => {
+        a.setAttribute('href', href);
+    });
+}
+
 function renderAll() {
     renderPaket();
     renderLayanan();
     renderOrderan();
+    renderWhatsappLinks();
     [els.paket, els.layanan].forEach((el) => {
         el.removeAttribute('aria-busy');
         el.classList.remove('skeleton');
@@ -322,6 +336,9 @@ function applyData(data) {
     state.paket = Array.isArray(data.paket) ? data.paket : [];
     state.layanan = Array.isArray(data.layanan) ? data.layanan : [];
     state.orderan = Array.isArray(data.orderan) ? data.orderan : [];
+    state.whatsapp_number = typeof data.whatsapp_number === 'string' && /^\d{10,15}$/.test(data.whatsapp_number)
+        ? data.whatsapp_number
+        : DEFAULT_WA_NUMBER;
     state.loaded = true;
     // Pertahankan posisi scroll daftar orderan & isi kotak pencarian saat data diperbarui otomatis.
     // renderOrderan() memakai state.search, jadi filter pencarian yang aktif tetap diterapkan.
@@ -434,7 +451,7 @@ async function runLoad(fresh) {
         const fp = fingerprint(result.data);
         // Data identik dengan yang sedang tampil -> jangan render ulang DOM (tanpa skeleton, tanpa lompatan scroll)
         const sameAsShown = state.loaded && fp !== null &&
-            fp === fingerprint({ paket: state.paket, layanan: state.layanan, orderan: state.orderan });
+            fp === fingerprint({ paket: state.paket, layanan: state.layanan, orderan: state.orderan, whatsapp_number: state.whatsapp_number });
         writeCache(result.data);
         if (!sameAsShown) applyData(result.data);
         hideError();

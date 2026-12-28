@@ -61,3 +61,11 @@ enum OrderStatus {
   Disetrika
   Siap_Diambil @map("Siap Diambil")
 }
+
+model AppSetting {
+  key        String   @id @db.VarChar(64)
+  value      String
+  updated_at DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+
+  @@map("app_setting")
+}
