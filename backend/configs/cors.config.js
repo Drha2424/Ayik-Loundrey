@@ -1,4 +1,4 @@
-const DEFAULT_ORIGINS = ['https://ayikloundrey.vercel.app'];
+const DEFAULT_ORIGINS = ['https://ayikloundry.vercel.app', 'https://ayikloundrey.vercel.app'];
 
 const LOCALHOST_RE = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
 

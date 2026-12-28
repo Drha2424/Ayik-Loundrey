@@ -68,7 +68,7 @@ app.use((err, req, res, next) => {
 
 if (process.env.NODE_ENV !== 'production' && process.env.NODE_ENV !== 'test') {
   app.listen(port, () => {
-    logger.info('Loundrey API is running at http://localhost:' + port);
+    logger.info('Ayik Loundry API is running at http://localhost:' + port);
   });
 }
 
