@@ -594,3 +594,66 @@ test('static: admin broadcasts mutations and public auto-updates silently', () =
   const silent = app.slice(app.indexOf('async function runLoad'), app.indexOf('// Refresh senyap: tidak pernah'));
   assert.equal(silent.includes('showSkeletons()'), false);
 });
+
+test('static: anti-FOUC theme script present before css/style.css on all 5 admin pages', () => {
+  const adminPages = ['login.html', 'dashboard.html', 'orderan.html', 'layanan.html', 'paket.html'];
+  for (const page of adminPages) {
+    const html = readRoot(page);
+    const scriptIdx = html.indexOf("localStorage.getItem('ayik_admin_theme')");
+    const cssIdx = html.indexOf('href="css/style.css"');
+    assert.ok(scriptIdx !== -1, page + ' missing ayik_admin_theme anti-FOUC script');
+    assert.ok(cssIdx !== -1, page + ' missing css/style.css');
+    assert.ok(scriptIdx < cssIdx, page + ' anti-FOUC script must appear before css/style.css');
+    assert.ok(html.includes("setAttribute('data-theme', t)"), page + ' must set data-theme on html');
+    assert.ok(html.includes('data-theme-toggle'), page + ' missing theme toggle button');
+    assert.ok(html.includes('aria-pressed="false"'), page + ' missing aria-pressed on toggle');
+    assert.ok(html.includes('aria-label="Ganti ke mode terang"'), page + ' missing aria-label on toggle');
+  }
+  for (const page of ['dashboard.html', 'orderan.html', 'layanan.html', 'paket.html']) {
+    const html = readRoot(page);
+    const count = (html.match(/data-theme-toggle/g) || []).length;
+    assert.equal(count, 2, page + ' should have desktop + mobile theme toggle');
+    assert.ok(html.includes('class="m-header-actions"'), page + ' missing mobile header actions wrapper');
+    assert.ok(html.includes('class="sidebar-footer"'), page + ' missing sidebar footer wrapper');
+  }
+});
+
+test('static: light mode CSS tokens, WCAG AA 3-status badges, select override, and skeleton variables', () => {
+  const style = readRoot('css/style.css');
+  const skel = readRoot('css/skeleton.css');
+
+  assert.ok(/html\[data-theme="light"\][\s\S]*?color-scheme:\s*light/.test(style));
+  assert.ok(style.includes('--bg-dark: #f8fafc;'));
+  assert.ok(style.includes('--bg-card: #ffffff;'));
+  assert.ok(style.includes('--text-main: #0f172a;'));
+  assert.ok(style.includes('--text-muted: #475569;'));
+  assert.ok(style.includes('--primary: #2563eb;'));
+  assert.ok(style.includes('--danger: #dc2626;'));
+  assert.ok(style.includes('--border: #e2e8f0;'));
+  assert.ok(/html\[data-theme="light"\]\s*\.bg-glow[\s\S]*?opacity:\s*0\.06/.test(style));
+  assert.ok(/html\[data-theme="light"\]\s*select option[\s\S]*?background-color:\s*#ffffff[\s\S]*?color:\s*#0f172a/.test(style));
+  assert.ok(/min-width:\s*44px;[\s\S]*?min-height:\s*44px;/.test(style));
+
+  assert.ok(skel.includes('--skeleton-base: #e2e8f0;'));
+  assert.ok(skel.includes('--skeleton-highlight: #f1f5f9;'));
+  assert.ok(/html\[data-theme="light"\]\s*\.error-banner[\s\S]*?background:\s*#fef2f2[\s\S]*?color:\s*#991b1b/.test(skel));
+  assert.ok(/html\[data-theme="light"\]\s*\.status-badge\.status-diterima[\s\S]*?background:\s*#dbeafe[\s\S]*?color:\s*#1e40af/.test(skel));
+  assert.ok(/html\[data-theme="light"\]\s*\.status-badge\.status-diproses[\s\S]*?background:\s*#fef3c7[\s\S]*?color:\s*#92400e/.test(skel));
+  assert.ok(/html\[data-theme="light"\]\s*\.status-badge\.status-selesai[\s\S]*?background:\s*#d1fae5[\s\S]*?color:\s*#065f46/.test(skel));
+  assert.equal(skel.includes('select option { color: #0f172a; }'), false);
+});
+
+test('static: js/api.js persists theme toggle & syncs across tabs; public page untouched', () => {
+  const api = readRoot('js/api.js');
+  assert.ok(api.includes("const THEME_STORAGE_KEY = 'ayik_admin_theme';"));
+  assert.ok(api.includes('const toggleAdminTheme ='));
+  assert.ok(api.includes("window.addEventListener('storage'"));
+  assert.ok(api.includes('e.key === THEME_STORAGE_KEY'));
+  assert.ok(api.includes('aria-pressed'));
+  assert.ok(api.includes('Ganti ke mode gelap'));
+  assert.ok(api.includes('Ganti ke mode terang'));
+
+  const pubHtml = readRoot('tampilan-public/index.html');
+  assert.equal(pubHtml.includes('ayik_admin_theme'), false);
+  assert.equal(pubHtml.includes('data-theme-toggle'), false);
+});

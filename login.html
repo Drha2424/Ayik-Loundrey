@@ -6,6 +6,16 @@
     <title>Masuk Admin - Ayik Loundrey</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <script>
+      (function () {
+        try {
+          var t = localStorage.getItem('ayik_admin_theme') === 'light' ? 'light' : 'dark';
+          document.documentElement.setAttribute('data-theme', t);
+        } catch (e) {
+          document.documentElement.setAttribute('data-theme', 'dark');
+        }
+      })();
+    </script>
     <link rel="stylesheet" href="css/style.css">
     <link rel="stylesheet" href="css/skeleton.css">
     <script src="https://unpkg.com/lucide@1.96.0"></script>
@@ -13,6 +23,11 @@
 <body>
     <div class="bg-glow"></div>
     <div class="bg-glow-2"></div>
+
+    <button type="button" class="theme-toggle-btn login-theme-btn" data-theme-toggle aria-pressed="false" aria-label="Ganti ke mode terang">
+        <i data-lucide="sun" aria-hidden="true"></i>
+        <span class="theme-toggle-label">Mode Terang</span>
+    </button>
 
     <div class="auth-container">
         <div class="auth-box glass-card fade-in">

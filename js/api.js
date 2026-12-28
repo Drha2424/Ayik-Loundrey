@@ -312,8 +312,67 @@ const setButtonLoading = (btn, loadingText) => {
     };
 };
 
-// Logout via event listener (tanpa inline handler)
+// ---------------------------------------------------------------------------
+// Tema Admin: Dark Mode (default) & Light Mode + sinkronisasi antar-tab
+// ---------------------------------------------------------------------------
+const THEME_STORAGE_KEY = 'ayik_admin_theme';
+
+const getAdminTheme = () => {
+    try {
+        return localStorage.getItem(THEME_STORAGE_KEY) === 'light' ? 'light' : 'dark';
+    } catch (_) {
+        return 'dark';
+    }
+};
+
+const syncThemeToggleButtons = (theme) => {
+    const isLight = theme === 'light';
+    const nextLabel = isLight ? 'Ganti ke mode gelap' : 'Ganti ke mode terang';
+    const textLabel = isLight ? 'Mode Gelap' : 'Mode Terang';
+    const iconName = isLight ? 'moon' : 'sun';
+
+    document.querySelectorAll('[data-theme-toggle]').forEach((btn) => {
+        btn.setAttribute('aria-pressed', isLight ? 'true' : 'false');
+        btn.setAttribute('aria-label', nextLabel);
+        btn.setAttribute('title', nextLabel);
+
+        const oldIcon = btn.querySelector('svg, i[data-lucide]');
+        const newIcon = document.createElement('i');
+        newIcon.setAttribute('data-lucide', iconName);
+        newIcon.setAttribute('aria-hidden', 'true');
+        if (oldIcon) oldIcon.replaceWith(newIcon);
+        else btn.prepend(newIcon);
+
+        const labelEl = btn.querySelector('.theme-toggle-label');
+        if (labelEl) labelEl.textContent = textLabel;
+    });
+    refreshIcons();
+};
+
+const applyAdminTheme = (theme, persist = false) => {
+    const normalized = theme === 'light' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', normalized);
+    if (persist) {
+        try { localStorage.setItem(THEME_STORAGE_KEY, normalized); } catch (_) {}
+    }
+    syncThemeToggleButtons(normalized);
+    return normalized;
+};
+
+const toggleAdminTheme = () => {
+    const current = document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
+    return applyAdminTheme(current === 'light' ? 'dark' : 'light', true);
+};
+
+window.addEventListener('storage', (e) => {
+    if (e.key === THEME_STORAGE_KEY) {
+        applyAdminTheme(e.newValue === 'light' ? 'light' : 'dark', false);
+    }
+});
+
+// Logout & theme toggle via event listener (tanpa inline handler)
 document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('[data-action="logout"]').forEach((btn) => btn.addEventListener('click', logout));
-    refreshIcons();
+    document.querySelectorAll('[data-theme-toggle]').forEach((btn) => btn.addEventListener('click', toggleAdminTheme));
+    applyAdminTheme(getAdminTheme(), false);
 });
