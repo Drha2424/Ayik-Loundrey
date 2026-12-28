@@ -71,6 +71,37 @@ const statusBadgeHtml = (status) => {
     return '<span class="status-badge ' + statusClass(label) + '">' + escapeHtml(label) + '</span>';
 };
 
+const statusSwitchHtml = (id, status) => {
+    const active = normalizeStatus(status);
+    const idAttr = escapeHtml(id);
+    const buttons = ORDER_STATUSES.map((st) => {
+        const key = st.toLowerCase();
+        const isActive = active === st;
+        return '<button type="button" class="status-btn status-btn-' + key + (isActive ? ' is-active' : '') + '"' +
+            ' data-action="set-status" data-id="' + idAttr + '" data-status="' + st + '"' +
+            ' aria-pressed="' + (isActive ? 'true' : 'false') + '">' + st + '</button>';
+    }).join('');
+    return '<div class="status-switch" role="group" aria-label="Status orderan #' + idAttr + '" data-order-id="' + idAttr + '">' + buttons + '</div>';
+};
+
+const applyStatusSwitchVisual = (group, targetStatus) => {
+    if (!group) return;
+    group.querySelectorAll('button[data-action="set-status"]').forEach((b) => {
+        const active = b.dataset.status === targetStatus;
+        b.classList.toggle('is-active', active);
+        b.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+};
+
+const setStatusSwitchBusy = (group, busy) => {
+    if (!group) return;
+    group.classList.toggle('is-busy', busy);
+    group.querySelectorAll('button[data-action="set-status"]').forEach((b) => {
+        b.disabled = busy;
+    });
+};
+
+
 // ---------------------------------------------------------------------------
 // Generic Fetch Wrapper
 // ---------------------------------------------------------------------------

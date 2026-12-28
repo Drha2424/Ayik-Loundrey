@@ -709,3 +709,50 @@ test('static: public v2 removes Alur status pesanan and wires 3-status summary s
   assert.ok(appJs.includes("orderanSummary: document.getElementById('orderan-summary')"));
   assert.ok(appJs.includes('if (els.orderanSummary) els.orderanSummary.hidden = true;'));
 });
+
+test('static: admin orderan & dashboard render 1-click 3-status buttons with dark/light styling', () => {
+  const apiJs = readRoot('js/api.js');
+  const orderanHtml = readRoot('orderan.html');
+  const dashHtml = readRoot('dashboard.html');
+  const css = readRoot('css/style.css');
+
+  assert.ok(apiJs.includes('const statusSwitchHtml ='));
+  assert.ok(apiJs.includes('data-action="set-status"'));
+  assert.ok(apiJs.includes('const applyStatusSwitchVisual ='));
+  assert.ok(apiJs.includes('const setStatusSwitchBusy ='));
+
+  assert.ok(orderanHtml.includes('statusSwitchHtml(item.id_orderan, item.status)'));
+  assert.ok(orderanHtml.includes('quickUpdateStatus('));
+  assert.ok(orderanHtml.includes("invalidateAfterMutation('orderan')"));
+  assert.ok(orderanHtml.includes('class="col-status"'));
+
+  assert.ok(dashHtml.includes('statusSwitchHtml(o.id_orderan, o.status)'));
+  assert.ok(dashHtml.includes('button[data-action="set-status"]'));
+  assert.ok(dashHtml.includes("invalidateAfterMutation('orderan')"));
+  assert.ok(dashHtml.includes('class="col-status"'));
+
+  assert.ok(css.includes('.status-switch'));
+  assert.ok(css.includes('.status-btn-diterima.is-active'));
+  assert.ok(css.includes('.status-btn-diproses.is-active'));
+  assert.ok(css.includes('.status-btn-selesai.is-active'));
+  assert.ok(css.includes('html[data-theme="light"] .status-btn-diterima.is-active'));
+  assert.ok(css.includes('html[data-theme="light"] .status-btn-diproses.is-active'));
+  assert.ok(css.includes('html[data-theme="light"] .status-btn-selesai.is-active'));
+});
+
+test('static: public Cek Pesanan summary strip is an interactive 1-click 3-status toggle filter', () => {
+  const html = readRoot('tampilan-public/index.html');
+  const css = readRoot('tampilan-public/desktop-public.css');
+  const appJs = readRoot('tampilan-public/app.js');
+
+  for (const st of ['Diterima', 'Diproses', 'Selesai']) {
+    assert.ok(html.includes('data-status-filter="' + st + '"'), 'missing filter button for ' + st);
+  }
+  assert.ok(html.includes('aria-pressed="false"'));
+  assert.ok(css.includes('.order-summary.has-filter .sum-pill:not(.is-selected)'));
+  assert.ok(!css.includes('.section-note, .order-summary'), 'order-summary must be visible on mobile/tablet too');
+  assert.ok(appJs.includes("statusFilter: ''"));
+  assert.ok(appJs.includes('searchFilteredOrders()'));
+  assert.ok(appJs.includes("els.orderanSummary.classList.toggle('has-filter'"));
+  assert.ok(appJs.includes("state.statusFilter = state.statusFilter === picked ? '' : picked;"));
+});

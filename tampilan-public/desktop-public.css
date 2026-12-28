@@ -7,7 +7,60 @@
 
 /* ---------- Elemen baru v2: tersembunyi secara default (mobile & tablet) ---------- */
 .desktop-canvas, .desktop-app-frame { display: contents; }
-.desktop-topbar, .desktop-footer, .hero-sub, .hero-pills, .section-note, .order-summary { display: none; }
+.desktop-topbar, .desktop-footer, .hero-sub, .hero-pills, .section-note { display: none; }
+
+
+/* ---------- Strip Filter 3 Status 1-Klik (aktif di mobile, tablet & desktop) ---------- */
+.order-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  padding: 0 1.25rem;
+  margin-bottom: 0.75rem;
+}
+.sum-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 36px;
+  padding: 4px 8px;
+  border-radius: 10px;
+  border: 1.5px solid transparent;
+  font-family: inherit;
+  font-size: 0.76rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+}
+.sum-pill svg { width: 13px; height: 13px; flex-shrink: 0; }
+.sum-pill b { font-weight: 800; margin-left: 1px; }
+.sum-pill:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.sum-diterima { background: #dbeafe; color: #1e40af; }
+.sum-diproses { background: #fef3c7; color: #92400e; }
+.sum-selesai  { background: #d1fae5; color: #065f46; }
+.sum-diterima:hover { border-color: #93c5fd; }
+.sum-diproses:hover { border-color: #fcd34d; }
+.sum-selesai:hover  { border-color: #6ee7b7; }
+
+/* Saat 1 status sedang dipilih: hanya tombol terpilih yang berwarna, 2 lainnya abu-abu */
+.order-summary.has-filter .sum-pill:not(.is-selected) {
+  background: #f1f5f9;
+  color: #64748b;
+  border-color: #e2e8f0;
+}
+.order-summary.has-filter .sum-pill:not(.is-selected):hover {
+  background: #e2e8f0;
+  color: #334155;
+  border-color: #cbd5e1;
+}
+.order-summary.has-filter .sum-diterima.is-selected { border-color: #2563eb; }
+.order-summary.has-filter .sum-diproses.is-selected { border-color: #d97706; }
+.order-summary.has-filter .sum-selesai.is-selected  { border-color: #059669; }
+
+.order-summary.skeleton .sum-pill { background: #f1f5f9; color: transparent; border-color: transparent; pointer-events: none; }
+.order-summary.skeleton .sum-pill svg { display: none; }
 
 /* Badge jumlah orderan (sudah ada sejak v1) */
 .order-count-badge {
@@ -74,6 +127,8 @@
     width: 55%;
     height: 1.1rem;
   }
+  .order-summary { gap: 6px; padding: 0 1.25rem; }
+  .sum-pill { font-size: 0.72rem; padding: 4px 5px; gap: 4px; }
 }
 
 
@@ -98,6 +153,7 @@
   #layanan-container.layanan-list { gap: 0.85rem; padding: 0.25rem 1.5rem 1.25rem; }
 
   #cek-pesanan .order-toolbar { padding: 0 1.5rem; }
+  #cek-pesanan .order-summary { padding: 0 1.5rem; margin-bottom: 0.85rem; }
   #orderan-container.order-list { padding-left: 1.5rem; padding-right: 1.5rem; }
   .order-scroll-shell::after { left: 1.5rem; right: 1.5rem; }
   .order-scroll-hint { padding-left: 1.5rem; padding-right: 1.5rem; }
@@ -326,20 +382,9 @@
   #cek-pesanan .order-toolbar .search-field input { background: #f8fafc; }
   #cek-pesanan .order-toolbar .search-field input:focus { background: #fff; }
 
-  /* Ringkasan status */
-  .order-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 0 18px; margin-bottom: 12px; }
-  .sum-pill {
-    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-    min-height: 32px; padding: 4px 8px; border-radius: 10px;
-    font-size: 0.78rem; font-weight: 600; white-space: nowrap;
-  }
-  .sum-pill svg { width: 13px; height: 13px; }
-  .sum-pill b { font-weight: 800; margin-left: 2px; }
-  .sum-diterima { background: #dbeafe; color: #1e40af; }
-  .sum-diproses { background: #fef3c7; color: #92400e; }
-  .sum-selesai  { background: #d1fae5; color: #065f46; }
-  .order-summary.skeleton .sum-pill { background: #f1f5f9; color: transparent; }
-  .order-summary.skeleton .sum-pill svg { display: none; }
+  /* Ringkasan & filter status (override spacing desktop) */
+  .order-summary { padding: 0 18px; margin-bottom: 12px; }
+  .sum-pill { min-height: 34px; font-size: 0.78rem; gap: 6px; }
 
   .public-col-right .order-scroll-shell { flex: 1; min-height: 0; margin: 0; display: flex; flex-direction: column; }
   .order-scroll-shell::after {
