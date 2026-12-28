@@ -58,11 +58,8 @@
                     <select id="status-filter" aria-label="Filter status" disabled>
                         <option value="">Memuat status…</option>
                         <option value="Diterima">Diterima</option>
-                        <option value="Dicuci">Dicuci</option>
-                        <option value="Disetrika">Disetrika</option>
-                        <option value="Siap Diambil">Siap Diambil</option>
+                        <option value="Diproses">Diproses</option>
                         <option value="Selesai">Selesai</option>
-                        <option value="Diproses">Diproses (lama)</option>
                     </select>
                     <span class="toolbar-info" id="result-info"></span>
                 </div>
@@ -134,9 +131,7 @@
                     <label for="status">Status</label>
                     <select id="status">
                         <option value="Diterima">Diterima</option>
-                        <option value="Dicuci">Dicuci</option>
-                        <option value="Disetrika">Disetrika</option>
-                        <option value="Siap Diambil">Siap Diambil</option>
+                        <option value="Diproses">Diproses</option>
                         <option value="Selesai">Selesai</option>
                     </select>
                 </div>
@@ -293,17 +288,10 @@
             const statusGroup = document.getElementById('status-group');
             if (data) {
                 statusGroup.style.display = 'block';
+                // Status lama dari alur 5 tahap sudah dinormalisasi ke Diproses.
+                // Tidak ada batasan transisi: admin bebas memilih salah satu dari 3 status.
                 const current = normalizeStatus(data.status);
-                // Status lama "Diproses" tetap bisa ditampilkan saat edit data lama
-                selStatus.querySelectorAll('option[data-legacy]').forEach(o => o.remove());
-                if (!ORDER_STATUSES.includes(current) || current === 'Diproses') {
-                    const opt = document.createElement('option');
-                    opt.value = current;
-                    opt.textContent = current + (current === 'Diproses' ? ' (lama)' : '');
-                    opt.dataset.legacy = '1';
-                    selStatus.insertBefore(opt, selStatus.firstChild);
-                }
-                selStatus.value = current;
+                selStatus.value = ORDER_STATUSES.includes(current) ? current : 'Diproses';
             } else {
                 statusGroup.style.display = 'none';
             }
@@ -395,8 +383,7 @@
         const enableStatusFilter = () => {
             if (!statusFilterEl.disabled) return;
             statusFilterEl.innerHTML = '<option value="">Semua Status</option>' +
-                ['Diterima', 'Dicuci', 'Disetrika', 'Siap Diambil', 'Selesai'].map(v => '<option value="' + v + '">' + v + '</option>').join('') +
-                '<option value="Diproses">Diproses (lama)</option>';
+                ORDER_STATUSES.map(v => '<option value="' + v + '">' + v + '</option>').join('');
             statusFilterEl.disabled = false;
         };
 

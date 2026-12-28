@@ -1,6 +1,7 @@
 /**
  * Header cache CDN Vercel untuk GET publik.
- * - Tanpa Authorization dan tanpa ?fresh=1  -> boleh di-cache CDN 60 detik (+SWR 300 detik)
+ * - Tanpa Authorization dan tanpa ?fresh=1  -> boleh di-cache CDN 5 detik (+SWR 15 detik),
+ *   sehingga perubahan admin sampai ke perangkat lain dalam ~5-6 detik.
  * - Dengan Authorization atau ?fresh=1       -> tidak di-cache (data admin selalu segar)
  */
 export const publicCacheHeaders = (req, res, next) => {
@@ -10,7 +11,7 @@ export const publicCacheHeaders = (req, res, next) => {
   if (hasAuth || fresh) {
     res.set('Cache-Control', 'private, no-store');
   } else {
-    res.set('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=300');
+    res.set('Cache-Control', 'public, s-maxage=5, stale-while-revalidate=15');
     res.vary('Authorization');
   }
   next();

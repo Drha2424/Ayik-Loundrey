@@ -146,7 +146,7 @@ test('existing list endpoints still work', async () => {
 test('public GET cache headers: CDN cacheable without auth', async () => {
   for (const p of ['/api/bootstrap', '/api/paket', '/api/layanan', '/api/orderan']) {
     const res = await fetch(base + p);
-    assert.equal(res.headers.get('cache-control'), 'public, s-maxage=60, stale-while-revalidate=300', p);
+    assert.equal(res.headers.get('cache-control'), 'public, s-maxage=5, stale-while-revalidate=15', p);
     assert.equal(res.headers.get('vary')?.includes('Authorization'), true, p);
   }
 });
@@ -170,11 +170,18 @@ test('cache bypass with Authorization header or ?fresh=1', async () => {
   }
 });
 
-test('status labels: legacy and new statuses serialized, Siap_Diambil -> "Siap Diambil"', async () => {
+test('status labels: legacy 5-stage statuses (Dicuci, Disetrika, Siap Diambil) serialized as "Diproses"', async () => {
   orders.push({ id_orderan: 3, nama_pelanggan: 'C', berat_laundry: 1, id_layanan: 1, id_paket: 1, status: 'Dicuci', waktu_masuk: new Date('2026-12-02T00:00:00Z'), estimasi_selesai: new Date(), total_harga: 1 });
-  const { json } = await jsonReq('GET', '/api/orderan');
+  orders.push({ id_orderan: 4, nama_pelanggan: 'D', berat_laundry: 1, id_layanan: 1, id_paket: 1, status: 'Disetrika', waktu_masuk: new Date('2026-12-02T00:00:00Z'), estimasi_selesai: new Date(), total_harga: 1 });
+  const { res, json } = await jsonReq('GET', '/api/orderan');
+  assert.equal(res.status, 200);
   const statuses = json.data.map((o) => o.status).sort();
-  assert.deepEqual(statuses, ['Dicuci', 'Diproses', 'Siap Diambil']);
+  assert.deepEqual(statuses, ['Diproses', 'Diproses', 'Diproses', 'Diproses']);
+  const boot = await jsonReq('GET', '/api/bootstrap?fresh=1');
+  assert.equal(boot.res.status, 200);
+  assert.ok(boot.json.data.orderan.every((o) => ['Diterima', 'Diproses', 'Selesai'].includes(o.status)));
+  const one = await jsonReq('GET', '/api/orderan/2');
+  assert.equal(one.json.data.status, 'Diproses');
 });
 
 test('create orderan: server recalculates total_harga & estimasi_selesai, ignores client values and unknown fields', async () => {
@@ -199,13 +206,17 @@ test('create orderan: server recalculates total_harga & estimasi_selesai, ignore
   assert.equal(json.data.is_admin, undefined);
 });
 
-test('update orderan: tampered total ignored, status "Siap Diambil" accepted and stored as enum', async () => {
+test('update orderan: tampered total ignored, legacy statuses rejected on input', async () => {
   const t = await getToken();
-  const { res, json } = await jsonReq('PUT', '/api/orderan/1', { status: 'Siap Diambil', total_harga: 5 }, { Authorization: 'Bearer ' + t });
+  const { res, json } = await jsonReq('PUT', '/api/orderan/1', { status: 'Selesai', total_harga: 5 }, { Authorization: 'Bearer ' + t });
   assert.equal(res.status, 200);
   assert.equal(json.data.total_harga, (7000 + 0) * 2);
-  assert.equal(json.data.status, 'Siap Diambil');
-  assert.equal(orders.find((o) => o.id_orderan === 1).status, 'Siap_Diambil');
+  assert.equal(json.data.status, 'Selesai');
+  for (const s of ['Dicuci', 'Disetrika', 'Siap Diambil', 'Siap_Diambil']) {
+    const r = await jsonReq('PUT', '/api/orderan/1', { status: s }, { Authorization: 'Bearer ' + t });
+    assert.equal(r.res.status, 400, s);
+  }
+  assert.equal(orders.find((o) => o.id_orderan === 1).status, 'Selesai');
 });
 
 test('status-only PUT preserves existing total_harga & estimasi_selesai even if DB prices increased', async () => {
@@ -217,10 +228,10 @@ test('status-only PUT preserves existing total_harga & estimasi_selesai even if 
     layanan[0].harga_per_kg = origL + 5000;
     paket[0].biaya_tambahan = origP + 2000;
     const { res, json } = await jsonReq('PUT', '/api/orderan/1', {
-      status: 'Dicuci', total_harga: 1, estimasi_selesai: '2000-01-01T00:00:00.000Z'
+      status: 'Selesai', total_harga: 1, estimasi_selesai: '2000-01-01T00:00:00.000Z'
     }, { Authorization: 'Bearer ' + t });
     assert.equal(res.status, 200);
-    assert.equal(json.data.status, 'Dicuci');
+    assert.equal(json.data.status, 'Selesai');
     assert.equal(json.data.total_harga, before.total_harga);
     assert.equal(new Date(json.data.estimasi_selesai).getTime(), before.estimasi_selesai.getTime());
 
@@ -246,7 +257,7 @@ test('status-only PUT preserves existing total_harga & estimasi_selesai even if 
 
 test('all statuses accepted on update', async () => {
   const t = await getToken();
-  for (const s of ['Diproses', 'Selesai', 'Diterima', 'Dicuci', 'Disetrika', 'Siap Diambil']) {
+  for (const s of ['Diproses', 'Selesai', 'Diterima']) {
     const { res, json } = await jsonReq('PUT', '/api/orderan/1', { status: s }, { Authorization: 'Bearer ' + t });
     assert.equal(res.status, 200, s);
     assert.equal(json.data.status, s);
@@ -441,4 +452,145 @@ test('static: browser cache keys use ayik_cache_v1_ prefix', () => {
   for (const f of frontFiles()) {
     assert.equal(/(CACHE_KEY|CACHE_PREFIX)\s*=\s*['"]ayik:cache:/.test(fs.readFileSync(f, 'utf8')), false, 'old cache prefix in ' + f);
   }
+});
+// ---------------------------------------------------------------- revisi lanjutan
+const readRoot = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
+
+for (const [from, to] of [['Selesai', 'Diterima'], ['Selesai', 'Diproses'], ['Diproses', 'Diterima']]) {
+  test('backward status transition ' + from + ' -> ' + to + ' is allowed and preserves total_harga & estimasi_selesai', async () => {
+    const t = await getToken();
+    const o = orders.find((x) => x.id_orderan === 1);
+    o.status = from;
+    const before = { total: o.total_harga, est: o.estimasi_selesai.getTime() };
+    const origL = layanan[0].harga_per_kg;
+    try {
+      layanan[0].harga_per_kg = origL + 9000; // harga naik: histori tidak boleh ikut berubah
+      const { res, json } = await jsonReq('PUT', '/api/orderan/1', { status: to }, { Authorization: 'Bearer ' + t });
+      assert.equal(res.status, 200);
+      assert.equal(json.data.status, to);
+      assert.equal(orders.find((x) => x.id_orderan === 1).status, to);
+      assert.equal(json.data.total_harga, before.total);
+      assert.equal(new Date(json.data.estimasi_selesai).getTime(), before.est);
+    } finally {
+      layanan[0].harga_per_kg = origL;
+    }
+  });
+}
+
+test('legacy row (Siap Diambil) can be moved back to Diterima', async () => {
+  const t = await getToken();
+  const { res, json } = await jsonReq('PUT', '/api/orderan/2', { status: 'Diterima' }, { Authorization: 'Bearer ' + t });
+  assert.equal(res.status, 200);
+  assert.equal(json.data.status, 'Diterima');
+});
+
+test('GET /api/bootstrap ETag is deterministic SHA-1 of data and If-None-Match returns 304', async () => {
+  const crypto = await import('node:crypto');
+  const first = await fetch(base + '/api/bootstrap');
+  assert.equal(first.status, 200);
+  const etag = first.headers.get('etag');
+  assert.ok(etag, 'ETag header missing');
+  const json = await first.json();
+  const expected = '"' + crypto.createHash('sha1')
+    .update(JSON.stringify({ paket: json.data.paket, layanan: json.data.layanan, orderan: json.data.orderan }))
+    .digest('hex') + '"';
+  assert.equal(etag, expected);
+
+  await new Promise((r) => setTimeout(r, 5));
+  const second = await fetch(base + '/api/bootstrap');
+  assert.equal(second.headers.get('etag'), etag, 'ETag must not depend on generated_at');
+
+  const nm = await fetch(base + '/api/bootstrap', { headers: { 'If-None-Match': etag } });
+  assert.equal(nm.status, 304);
+  assert.equal(nm.headers.get('etag'), etag);
+  assert.equal(nm.headers.get('cache-control'), 'public, s-maxage=5, stale-while-revalidate=15');
+  const vary = (nm.headers.get('vary') || '').toLowerCase();
+  assert.ok(vary.includes('authorization') && vary.includes('origin'), 'Vary: ' + nm.headers.get('vary'));
+  assert.equal(await nm.text(), '');
+
+  const weak = await fetch(base + '/api/bootstrap', { headers: { 'If-None-Match': 'W/' + etag } });
+  assert.equal(weak.status, 304);
+
+  const stale = await fetch(base + '/api/bootstrap', { headers: { 'If-None-Match': '"deadbeef"' } });
+  assert.equal(stale.status, 200);
+
+  // Data berubah -> ETag berubah, If-None-Match lama mendapat 200
+  orders[0].status = 'Selesai';
+  const changed = await fetch(base + '/api/bootstrap', { headers: { 'If-None-Match': etag } });
+  assert.equal(changed.status, 200);
+  assert.notEqual(changed.headers.get('etag'), etag);
+});
+
+test('bootstrap cache header tuned to s-maxage=5, stale-while-revalidate=15; bypass stays private', async () => {
+  const res = await fetch(base + '/api/bootstrap', { headers: { Origin: 'https://ayikloundrey.vercel.app' } });
+  assert.equal(res.headers.get('cache-control'), 'public, s-maxage=5, stale-while-revalidate=15');
+  const vary = (res.headers.get('vary') || '').split(',').map((v) => v.trim().toLowerCase());
+  assert.ok(vary.includes('origin') && vary.includes('authorization'));
+  const fresh = await fetch(base + '/api/bootstrap?fresh=1');
+  assert.equal(fresh.headers.get('cache-control'), 'private, no-store');
+  const auth = await fetch(base + '/api/bootstrap', { headers: { Authorization: 'Bearer x' } });
+  assert.equal(auth.headers.get('cache-control'), 'private, no-store');
+});
+
+test('static: new address & operating hours, old ones removed', () => {
+  const html = readRoot('tampilan-public/index.html');
+  assert.ok(html.includes('Jl. Tegal Wangi No.43, Kuta, Kec. Kuta, Kabupaten Badung, Bali 80361'));
+  assert.ok(html.includes('10.00 - 18.00 WITA (Setiap Hari)'));
+  for (const old of ['Jl. Raya Pembangunan', 'Jakarta', '08.00 - 20.00', 'WIB']) assert.equal(html.includes(old), false, old);
+});
+
+test('static: no chevron next to public order price', () => {
+  const app = readRoot('tampilan-public/app.js');
+  const html = readRoot('tampilan-public/index.html');
+  const priceLine = app.split('\n').find((l) => l.includes('class="order-price"'));
+  assert.ok(priceLine && !priceLine.includes('chevron'), priceLine);
+  assert.equal(html.includes('sk-order-chevron'), false);
+});
+
+test('static: admin status select/filter only offer Diterima, Diproses, Selesai', () => {
+  const html = readRoot('orderan.html');
+  const selects = [...html.matchAll(/<select id="(status|status-filter)"[\s\S]*?<\/select>/g)];
+  assert.equal(selects.length, 2);
+  for (const m of selects) {
+    const values = [...m[1] === undefined ? [] : m[0].matchAll(/<option value="([^"]*)"/g)].map((x) => x[1]).filter(Boolean);
+    for (const v of values) assert.ok(['Diterima', 'Diproses', 'Selesai'].includes(v), m[1] + ' has ' + v);
+  }
+  for (const legacy of ['Dicuci', 'Disetrika', 'Siap Diambil', '(lama)']) {
+    assert.equal(html.includes(legacy), false, legacy);
+  }
+  const api = readRoot('js/api.js');
+  assert.ok(api.includes("const ORDER_STATUSES = ['Diterima', 'Diproses', 'Selesai'];"));
+  assert.ok(html.includes('ORDER_STATUSES.map'));
+});
+
+test('static: dark option styling present in admin CSS', () => {
+  const css = readRoot('css/style.css');
+  assert.ok(/color-scheme:\s*dark/.test(css));
+  assert.ok(/select option[^{]*\{[^}]*background-color:\s*#1e293b[^}]*color:\s*#f8fafc/.test(css));
+});
+
+test('static: admin broadcasts mutations and public auto-updates silently', () => {
+  const api = readRoot('js/api.js');
+  assert.ok(api.includes("BroadcastChannel(SYNC_CHANNEL)") || api.includes("BroadcastChannel('ayik_loundrey_updates')"));
+  assert.ok(api.includes("'ayik_loundrey_updates'"));
+  assert.ok(api.includes("'ayik_data_version'"));
+  assert.ok(/const invalidateAfterMutation = \(resource\) => \{\s*clearDataCache\(\);\s*notifyPublicUpdate/.test(api));
+
+  const app = readRoot('tampilan-public/app.js');
+  assert.ok(app.includes("'ayik_loundrey_updates'"));
+  assert.ok(app.includes("'ayik_data_version'"));
+  assert.ok(app.includes('BroadcastChannel'));
+  assert.ok(app.includes("addEventListener('storage'"));
+  assert.ok(app.includes("document.visibilityState === 'visible'"));
+  assert.ok(app.includes('POLL_INTERVAL_MS = 6000'));
+  assert.ok(app.includes("window.addEventListener('focus'"));
+  assert.ok(app.includes("window.addEventListener('online'"));
+  assert.ok(app.includes("addEventListener('visibilitychange'"));
+  assert.ok(app.includes("'If-None-Match'"));
+  assert.ok(app.includes('status === 304'));
+  assert.ok(app.includes('fresh=1'));
+  assert.ok(app.includes('prevScroll'));
+  // Refresh senyap tidak memanggil skeleton; skeleton hanya saat belum ada data
+  const silent = app.slice(app.indexOf('async function runLoad'), app.indexOf('// Refresh senyap: tidak pernah'));
+  assert.equal(silent.includes('showSkeletons()'), false);
 });

@@ -45,17 +45,21 @@ const refreshIcons = () => {
 // ---------------------------------------------------------------------------
 // Status orderan (kompatibel dengan data lama "Diproses" / "Selesai")
 // ---------------------------------------------------------------------------
-const ORDER_STATUSES = ['Diterima', 'Dicuci', 'Disetrika', 'Siap Diambil', 'Selesai', 'Diproses'];
+// 3 tahap status. Admin bebas mengubah ke status mana saja (termasuk mundur dari Selesai).
+const ORDER_STATUSES = ['Diterima', 'Diproses', 'Selesai'];
 
-const normalizeStatus = (status) => (status === 'Siap_Diambil' ? 'Siap Diambil' : String(status ?? ''));
+// Status lama dari alur 5 tahap ditampilkan sebagai "Diproses"
+const LEGACY_IN_PROGRESS = ['Dicuci', 'Disetrika', 'Siap Diambil', 'Siap_Diambil', 'SiapDiambil'];
+
+const normalizeStatus = (status) => {
+    const s = String(status ?? '');
+    return LEGACY_IN_PROGRESS.includes(s) ? 'Diproses' : s;
+};
 
 const statusClass = (status) => {
     switch (normalizeStatus(status)) {
         case 'Selesai': return 'status-selesai';
         case 'Diterima': return 'status-diterima';
-        case 'Dicuci': return 'status-dicuci';
-        case 'Disetrika': return 'status-disetrika';
-        case 'Siap Diambil': return 'status-siap';
         default: return 'status-diproses';
     }
 };
@@ -198,8 +202,30 @@ const loadResource = async (name, endpoint, options = {}) => {
     }
 };
 
-/** Setelah mutasi admin: bersihkan cache terkait. Pemanggil lalu memuat ulang dengan fresh=1. */
-const invalidateAfterMutation = () => clearDataCache();
+// Sinkronisasi ke halaman publik di perangkat yang sama setelah mutasi admin berhasil
+const SYNC_CHANNEL = 'ayik_loundrey_updates';
+const DATA_VERSION_KEY = 'ayik_data_version';
+
+const notifyPublicUpdate = (resource) => {
+    const stamp = String(Date.now());
+    try {
+        // storage event terkirim ke tab lain di origin yang sama
+        localStorage.setItem(DATA_VERSION_KEY, stamp);
+    } catch (e) { /* abaikan */ }
+    if (typeof BroadcastChannel === 'function') {
+        try {
+            const channel = new BroadcastChannel(SYNC_CHANNEL);
+            channel.postMessage({ type: 'mutation', resource: resource || null, at: stamp });
+            channel.close();
+        } catch (e) { /* abaikan */ }
+    }
+};
+
+/** Setelah mutasi admin: bersihkan cache terkait & beri tahu halaman publik. Pemanggil lalu memuat ulang dengan fresh=1. */
+const invalidateAfterMutation = (resource) => {
+    clearDataCache();
+    notifyPublicUpdate(resource);
+};
 
 // ---------------------------------------------------------------------------
 // UI helpers: error banner + retry, loading tombol

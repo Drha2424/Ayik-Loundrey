@@ -9,22 +9,29 @@ export const STATUS_TO_LABEL = {
   Siap_Diambil: 'Siap Diambil'
 };
 
-export const ORDER_STATUS_LABELS = Object.values(STATUS_TO_LABEL);
+// Alur status disederhanakan menjadi 3 tahap. Enum Postgres tetap aditif (nilai lama tidak dihapus).
+export const ORDER_STATUS_LABELS = ['Diterima', 'Diproses', 'Selesai'];
 
-const LABEL_TO_STATUS = Object.fromEntries(
-  Object.entries(STATUS_TO_LABEL).map(([k, v]) => [v.toLowerCase(), k])
-);
-// Terima juga nama enum Prisma "Siap_Diambil"
-LABEL_TO_STATUS['siap_diambil'] = 'Siap_Diambil';
+// Status lama dari alur 5 tahap ditampilkan sebagai "Diproses" (tanpa mengubah baris di DB).
+const LEGACY_IN_PROGRESS = new Set(['Dicuci', 'Disetrika', 'Siap Diambil', 'Siap_Diambil']);
 
-/** Ubah input status (label atau nama enum) menjadi nama enum Prisma, atau null jika tidak valid. */
+// Input hanya menerima 3 status aktif.
+const LABEL_TO_STATUS = {
+  diterima: 'Diterima',
+  diproses: 'Diproses',
+  selesai: 'Selesai'
+};
+
+/** Ubah input status menjadi nama enum Prisma, atau null jika tidak valid / status lama. */
 export function toPrismaStatus(value) {
   if (typeof value !== 'string') return null;
   return LABEL_TO_STATUS[value.trim().toLowerCase()] ?? null;
 }
 
 export function toStatusLabel(value) {
-  return STATUS_TO_LABEL[value] ?? value;
+  if (LEGACY_IN_PROGRESS.has(value)) return 'Diproses';
+  const label = STATUS_TO_LABEL[value] ?? value;
+  return LEGACY_IN_PROGRESS.has(label) ? 'Diproses' : label;
 }
 
 export function serializeOrderan(order) {
