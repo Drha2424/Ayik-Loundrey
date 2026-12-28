@@ -75,7 +75,8 @@ const els = {
     orderan: document.getElementById('orderan-container'),
     error: document.getElementById('error-banner'),
     search: document.getElementById('order-search'),
-    hint: document.getElementById('orderan-hint')
+    hint: document.getElementById('orderan-hint'),
+    orderanCount: document.getElementById('orderan-count')
 };
 
 // ---------------------------------------------------------------------------
@@ -200,6 +201,10 @@ function filteredOrders() {
 
 function renderOrderan() {
     const orders = filteredOrders();
+    if (els.orderanCount) {
+        els.orderanCount.textContent = orders.length + ' pesanan';
+        els.orderanCount.hidden = false;
+    }
     if (!orders.length) {
         els.orderan.innerHTML = state.search
             ? stateBoxHtml('state-search', 'search-x', 'Pesanan tidak ditemukan', 'Tidak ada pesanan dengan nama atau kode "' + state.search.trim() + '". Coba kata kunci lain.', 'status')
@@ -407,6 +412,7 @@ async function runLoad(fresh) {
                 el.innerHTML = emptyHtml('Data gagal dimuat');
                 el.removeAttribute('aria-busy');
             });
+            if (els.orderanCount) els.orderanCount.hidden = true;
             showError('Gagal memuat data. Periksa koneksi Anda lalu coba lagi.', false);
         } else {
             showError('Tidak dapat memperbarui data. Menampilkan data terakhir yang tersimpan.', true);

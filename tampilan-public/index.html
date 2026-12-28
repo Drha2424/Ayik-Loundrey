@@ -8,10 +8,12 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="style.css">
     <link rel="stylesheet" href="skeleton.css">
+    <link rel="stylesheet" href="desktop-public.css">
     <script src="https://unpkg.com/lucide@1.96.0"></script>
 </head>
 <body>
-    <div class="app-wrapper">
+    <div class="app-wrapper public-shell">
+        <div class="public-col-left">
         <!-- Header -->
         <header class="header">
             <div class="logo">
@@ -63,12 +65,16 @@
             </div>
         </section>
 
+        </div>
+
+        <div class="public-col-right">
         <!-- Order Saya Section -->
         <section class="section" id="cek-pesanan">
             <div class="section-header">
                 <h2 class="section-title">
                     <i data-lucide="clipboard-list" style="color: var(--primary);"></i> Cek Pesanan
                 </h2>
+                <span class="order-count-badge" id="orderan-count" aria-live="polite"><span class="sk sk-pill" style="width:68px;height:14px"></span></span>
             </div>
             <div class="order-toolbar">
                 <div class="search-field">
@@ -90,6 +96,9 @@
             <p class="order-scroll-hint" id="orderan-hint" hidden></p>
         </section>
 
+        </div>
+
+        <div class="public-col-left-bottom">
         <!-- Location Card -->
         <div class="map-card">
             <!-- Simplified Map Background (Icon) -->
@@ -109,6 +118,7 @@
 
         <div class="footer-text">
             &copy; 2026 Ayik Loundrey. Hak cipta dilindungi.
+        </div>
         </div>
     </div>
 
