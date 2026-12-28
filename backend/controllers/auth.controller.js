@@ -15,12 +15,12 @@ export const loginAdmin = async (req, res, next) => {
     
     const admin = await prisma.admin.findUnique({ where: { username } });
     if (!admin) {
-      return res.status(401).json({ status: 'error', message: 'Invalid credentials' });
+      return res.status(401).json({ status: 'error', message: 'Username atau password salah' });
     }
 
     const isMatch = await bcrypt.compare(password, admin.password);
     if (!isMatch) {
-      return res.status(401).json({ status: 'error', message: 'Invalid credentials' });
+      return res.status(401).json({ status: 'error', message: 'Username atau password salah' });
     }
 
     const token = jwt.sign({ id: admin.id, username: admin.username }, process.env.JWT_SECRET, {

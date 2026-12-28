@@ -1,0 +1,444 @@
+// Jalankan: NODE_ENV=test node --test backend/tests/
+process.env.NODE_ENV = 'test';
+process.env.JWT_SECRET = process.env.JWT_SECRET || 'test-secret-not-production';
+process.env.DATABASE_URL = process.env.DATABASE_URL || 'postgresql://user:pass@127.0.0.1:1/none';
+process.env.DIRECT_URL = process.env.DIRECT_URL || process.env.DATABASE_URL;
+process.env.LOGIN_RATE_LIMIT_MAX = '5';
+
+import { test, before, after, beforeEach } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import bcrypt from 'bcryptjs';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(__dirname, '../..');
+
+const { default: app } = await import('../index.js');
+const { default: prisma } = await import('../configs/prisma.config.js');
+const { loginRateLimiter } = await import('../middlewares/rate-limit.middleware.js');
+
+let server;
+let base;
+
+before(async () => {
+  await new Promise((resolve) => {
+    server = app.listen(0, '127.0.0.1', resolve);
+  });
+  base = 'http://127.0.0.1:' + server.address().port;
+});
+
+after(async () => {
+  await new Promise((resolve) => server.close(resolve));
+  await prisma.$disconnect().catch(() => {});
+});
+
+// ---------------------------------------------------------------- mock data
+const layanan = [
+  { id_layanan: 1, nama_layanan: 'Cuci Setrika', harga_per_kg: 7000 },
+  { id_layanan: 2, nama_layanan: 'Lain Lain', harga_per_kg: 5000 }
+];
+const paket = [
+  { id_paket: 1, nama_paket: 'Normal', durasi_jam: 72, biaya_tambahan: 0 },
+  { id_paket: 2, nama_paket: 'Express', durasi_jam: 24, biaya_tambahan: 3000 }
+];
+let orders;
+let adminHash;
+
+function resetData() {
+  orders = [
+    { id_orderan: 1, nama_pelanggan: 'Budi', berat_laundry: 2, id_layanan: 1, id_paket: 1, status: 'Diproses', waktu_masuk: new Date('2026-12-01T00:00:00Z'), estimasi_selesai: new Date('2026-12-04T00:00:00Z'), total_harga: 14000 },
+    { id_orderan: 2, nama_pelanggan: 'Sari', berat_laundry: 3, id_layanan: 1, id_paket: 2, status: 'Siap_Diambil', waktu_masuk: new Date('2026-12-03T00:00:00Z'), estimasi_selesai: new Date('2026-12-04T00:00:00Z'), total_harga: 30000 }
+  ];
+}
+resetData();
+
+const withRel = (o) => ({ ...o, layanan: layanan.find((l) => l.id_layanan === o.id_layanan), paket: paket.find((p) => p.id_paket === o.id_paket) });
+const calls = { orderanFindMany: [] };
+
+prisma.paket.findMany = async () => paket;
+prisma.layanan.findMany = async () => layanan;
+prisma.paket.findUnique = async ({ where }) => paket.find((p) => p.id_paket === where.id_paket) ?? null;
+prisma.layanan.findUnique = async ({ where }) => layanan.find((l) => l.id_layanan === where.id_layanan) ?? null;
+prisma.orderan.findMany = async (args) => {
+  calls.orderanFindMany.push(args);
+  const list = [...orders].sort((a, b) => b.waktu_masuk - a.waktu_masuk || b.id_orderan - a.id_orderan);
+  return list.map(withRel);
+};
+prisma.orderan.findUnique = async ({ where }) => {
+  const o = orders.find((x) => x.id_orderan === where.id_orderan);
+  return o ? withRel(o) : null;
+};
+prisma.orderan.create = async ({ data }) => {
+  const o = { id_orderan: Math.max(0, ...orders.map((x) => x.id_orderan)) + 1, ...data };
+  orders.push(o);
+  return withRel(o);
+};
+prisma.orderan.update = async ({ where, data }) => {
+  const o = orders.find((x) => x.id_orderan === where.id_orderan);
+  if (!o) { const e = new Error('not found'); e.code = 'P2025'; throw e; }
+  Object.assign(o, data);
+  return withRel(o);
+};
+prisma.layanan.create = async ({ data }) => ({ id_layanan: 99, ...data });
+let lastLayananUpdate = null;
+prisma.layanan.update = async ({ where, data }) => { lastLayananUpdate = data; return { id_layanan: where.id_layanan, ...data }; };
+let lastPaketCreate = null;
+prisma.paket.create = async ({ data }) => { lastPaketCreate = data; return { id_paket: 50, ...data }; };
+prisma.admin.findUnique = async ({ where }) => (where.username === 'admin' ? { id: 1, username: 'admin', password: adminHash } : null);
+
+before(async () => { adminHash = await bcrypt.hash('correct-password', 4); });
+
+let token;
+async function getToken() {
+  if (token) return token;
+  loginRateLimiter.reset();
+  const res = await fetch(base + '/api/auth/login', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username: 'admin', password: 'correct-password' })
+  });
+  const json = await res.json();
+  token = json.data.token;
+  return token;
+}
+
+const jsonReq = async (method, url, body, headers = {}) => {
+  const res = await fetch(base + url, {
+    method,
+    headers: { 'Content-Type': 'application/json', ...headers },
+    body: body === undefined ? undefined : JSON.stringify(body)
+  });
+  let json = null;
+  try { json = await res.json(); } catch {}
+  return { res, json };
+};
+
+beforeEach(() => resetData());
+
+// ---------------------------------------------------------------- tests
+test('GET /api/bootstrap returns paket, layanan, orderan (newest first, with relations)', async () => {
+  const { res, json } = await jsonReq('GET', '/api/bootstrap');
+  assert.equal(res.status, 200);
+  assert.equal(json.status, 'success');
+  assert.deepEqual(Object.keys(json.data).sort(), ['layanan', 'orderan', 'paket']);
+  assert.equal(json.data.paket.length, 2);
+  assert.equal(json.data.layanan.length, 2);
+  assert.equal(json.data.orderan[0].id_orderan, 2);
+  assert.equal(typeof json.generated_at, 'string');
+  assert.equal(new Date(json.generated_at).toISOString(), json.generated_at);
+  assert.ok(Math.abs(Date.now() - new Date(json.generated_at).getTime()) < 60000);
+  assert.ok(json.data.orderan[0].layanan && json.data.orderan[0].paket);
+  const args = calls.orderanFindMany.at(-1);
+  assert.deepEqual(args.include, { layanan: true, paket: true });
+  assert.ok(args.orderBy);
+});
+
+test('existing list endpoints still work', async () => {
+  for (const p of ['/api/paket', '/api/layanan', '/api/orderan']) {
+    const { res, json } = await jsonReq('GET', p);
+    assert.equal(res.status, 200, p);
+    assert.equal(json.status, 'success');
+    assert.ok(Array.isArray(json.data));
+  }
+});
+
+test('public GET cache headers: CDN cacheable without auth', async () => {
+  for (const p of ['/api/bootstrap', '/api/paket', '/api/layanan', '/api/orderan']) {
+    const res = await fetch(base + p);
+    assert.equal(res.headers.get('cache-control'), 'public, s-maxage=60, stale-while-revalidate=300', p);
+    assert.equal(res.headers.get('vary')?.includes('Authorization'), true, p);
+  }
+});
+
+test('public GET Vary includes both Origin (from cors) and Authorization', async () => {
+  for (const p of ['/api/bootstrap', '/api/paket', '/api/layanan', '/api/orderan']) {
+    const res = await fetch(base + p, { headers: { Origin: 'https://ayikloundrey.vercel.app' } });
+    const vary = (res.headers.get('vary') || '').split(',').map((v) => v.trim().toLowerCase());
+    assert.ok(vary.includes('origin'), p + ' Vary: ' + res.headers.get('vary'));
+    assert.ok(vary.includes('authorization'), p + ' Vary: ' + res.headers.get('vary'));
+    assert.equal(res.headers.get('access-control-allow-origin'), 'https://ayikloundrey.vercel.app');
+  }
+});
+
+test('cache bypass with Authorization header or ?fresh=1', async () => {
+  for (const p of ['/api/bootstrap', '/api/paket', '/api/layanan', '/api/orderan']) {
+    const a = await fetch(base + p, { headers: { Authorization: 'Bearer whatever' } });
+    assert.equal(a.headers.get('cache-control'), 'private, no-store', p + ' auth');
+    const f = await fetch(base + p + '?fresh=1');
+    assert.equal(f.headers.get('cache-control'), 'private, no-store', p + ' fresh');
+  }
+});
+
+test('status labels: legacy and new statuses serialized, Siap_Diambil -> "Siap Diambil"', async () => {
+  orders.push({ id_orderan: 3, nama_pelanggan: 'C', berat_laundry: 1, id_layanan: 1, id_paket: 1, status: 'Dicuci', waktu_masuk: new Date('2026-12-02T00:00:00Z'), estimasi_selesai: new Date(), total_harga: 1 });
+  const { json } = await jsonReq('GET', '/api/orderan');
+  const statuses = json.data.map((o) => o.status).sort();
+  assert.deepEqual(statuses, ['Dicuci', 'Diproses', 'Siap Diambil']);
+});
+
+test('create orderan: server recalculates total_harga & estimasi_selesai, ignores client values and unknown fields', async () => {
+  const t = await getToken();
+  const { res, json } = await jsonReq('POST', '/api/orderan', {
+    nama_pelanggan: '  Siti  ',
+    berat_laundry: 2.5,
+    id_layanan: 1,
+    id_paket: 2,
+    waktu_masuk: '2026-12-10T00:00:00.000Z',
+    total_harga: 1,
+    estimasi_selesai: '2000-01-01T00:00:00.000Z',
+    id_orderan: 999,
+    is_admin: true
+  }, { Authorization: 'Bearer ' + t });
+  assert.equal(res.status, 201);
+  assert.equal(json.data.total_harga, Math.round((7000 + 3000) * 2.5));
+  assert.equal(new Date(json.data.estimasi_selesai).toISOString(), '2026-12-11T00:00:00.000Z');
+  assert.equal(json.data.nama_pelanggan, 'Siti');
+  assert.equal(json.data.status, 'Diterima');
+  assert.notEqual(json.data.id_orderan, 999);
+  assert.equal(json.data.is_admin, undefined);
+});
+
+test('update orderan: tampered total ignored, status "Siap Diambil" accepted and stored as enum', async () => {
+  const t = await getToken();
+  const { res, json } = await jsonReq('PUT', '/api/orderan/1', { status: 'Siap Diambil', total_harga: 5 }, { Authorization: 'Bearer ' + t });
+  assert.equal(res.status, 200);
+  assert.equal(json.data.total_harga, (7000 + 0) * 2);
+  assert.equal(json.data.status, 'Siap Diambil');
+  assert.equal(orders.find((o) => o.id_orderan === 1).status, 'Siap_Diambil');
+});
+
+test('status-only PUT preserves existing total_harga & estimasi_selesai even if DB prices increased', async () => {
+  const t = await getToken();
+  const origL = layanan[0].harga_per_kg;
+  const origP = paket[0].biaya_tambahan;
+  const before = { ...orders.find((o) => o.id_orderan === 1) };
+  try {
+    layanan[0].harga_per_kg = origL + 5000;
+    paket[0].biaya_tambahan = origP + 2000;
+    const { res, json } = await jsonReq('PUT', '/api/orderan/1', {
+      status: 'Dicuci', total_harga: 1, estimasi_selesai: '2000-01-01T00:00:00.000Z'
+    }, { Authorization: 'Bearer ' + t });
+    assert.equal(res.status, 200);
+    assert.equal(json.data.status, 'Dicuci');
+    assert.equal(json.data.total_harga, before.total_harga);
+    assert.equal(new Date(json.data.estimasi_selesai).getTime(), before.estimasi_selesai.getTime());
+
+    // Mengirim nilai yang sama dengan data lama juga bukan perubahan
+    const same = await jsonReq('PUT', '/api/orderan/1', {
+      nama_pelanggan: 'Budi Baru', berat_laundry: 2, id_layanan: 1, id_paket: 1,
+      waktu_masuk: before.waktu_masuk.toISOString()
+    }, { Authorization: 'Bearer ' + t });
+    assert.equal(same.res.status, 200);
+    assert.equal(same.json.data.total_harga, before.total_harga);
+    assert.equal(new Date(same.json.data.estimasi_selesai).getTime(), before.estimasi_selesai.getTime());
+
+    // Perubahan berat benar-benar menghitung ulang dengan harga DB saat ini
+    const changed = await jsonReq('PUT', '/api/orderan/1', { berat_laundry: 3 }, { Authorization: 'Bearer ' + t });
+    assert.equal(changed.res.status, 200);
+    assert.equal(changed.json.data.total_harga, (origL + 5000 + origP + 2000) * 3);
+    assert.equal(new Date(changed.json.data.estimasi_selesai).getTime(), before.estimasi_selesai.getTime());
+  } finally {
+    layanan[0].harga_per_kg = origL;
+    paket[0].biaya_tambahan = origP;
+  }
+});
+
+test('all statuses accepted on update', async () => {
+  const t = await getToken();
+  for (const s of ['Diproses', 'Selesai', 'Diterima', 'Dicuci', 'Disetrika', 'Siap Diambil']) {
+    const { res, json } = await jsonReq('PUT', '/api/orderan/1', { status: s }, { Authorization: 'Bearer ' + t });
+    assert.equal(res.status, 200, s);
+    assert.equal(json.data.status, s);
+  }
+});
+
+test('orderan validation rejects invalid body', async () => {
+  const t = await getToken();
+  const h = { Authorization: 'Bearer ' + t };
+  const bad = [
+    { nama_pelanggan: '', berat_laundry: 1, id_layanan: 1, id_paket: 1 },
+    { nama_pelanggan: 'A', berat_laundry: -1, id_layanan: 1, id_paket: 1 },
+    { nama_pelanggan: 'A', berat_laundry: 'abc', id_layanan: 1, id_paket: 1 },
+    { nama_pelanggan: 'A', berat_laundry: 1, id_layanan: 'x', id_paket: 1 },
+    { nama_pelanggan: 'A', berat_laundry: 1, id_layanan: 1 },
+    { nama_pelanggan: { $ne: 1 }, berat_laundry: 1, id_layanan: 1, id_paket: 1 },
+    { nama_pelanggan: 'A', berat_laundry: 1, id_layanan: 1, id_paket: 1, status: 'Hacked' },
+    { nama_pelanggan: 'A', berat_laundry: 1, id_layanan: 1, id_paket: 1, waktu_masuk: 'not-a-date' },
+    { nama_pelanggan: 'A', berat_laundry: 1, id_layanan: 77, id_paket: 1 }
+  ];
+  for (const b of bad) {
+    const { res } = await jsonReq('POST', '/api/orderan', b, h);
+    assert.equal(res.status, 400, JSON.stringify(b));
+  }
+  const nf = await jsonReq('PUT', '/api/orderan/abc', { status: 'Selesai' }, h);
+  assert.equal(nf.res.status, 400);
+  const missing = await jsonReq('PUT', '/api/orderan/12345', { status: 'Selesai' }, h);
+  assert.equal(missing.res.status, 404);
+});
+
+test('layanan & paket whitelist and validation', async () => {
+  const t = await getToken();
+  const h = { Authorization: 'Bearer ' + t };
+  const r1 = await jsonReq('PUT', '/api/layanan/1', { harga_per_kg: '8000', id_layanan: 5, orderan: { deleteMany: {} } }, h);
+  assert.equal(r1.res.status, 200);
+  assert.deepEqual(lastLayananUpdate, { harga_per_kg: 8000 });
+
+  const r2 = await jsonReq('POST', '/api/paket', { nama_paket: 'Kilat', durasi_jam: 6, biaya_tambahan: 5000, id_paket: 1 }, h);
+  assert.equal(r2.res.status, 201);
+  assert.deepEqual(lastPaketCreate, { nama_paket: 'Kilat', durasi_jam: 6, biaya_tambahan: 5000 });
+
+  for (const b of [{ nama_layanan: 'X', harga_per_kg: 1.5 }, { nama_layanan: 'X', harga_per_kg: -5 }, { harga_per_kg: 5 }, { nama_layanan: 'X' }]) {
+    const r = await jsonReq('POST', '/api/layanan', b, h);
+    assert.equal(r.res.status, 400, JSON.stringify(b));
+  }
+  const r3 = await jsonReq('PUT', '/api/paket/1', { total_harga: 1 }, h);
+  assert.equal(r3.res.status, 400);
+});
+
+test('write endpoints require auth', async () => {
+  const { res } = await jsonReq('POST', '/api/orderan', { nama_pelanggan: 'A', berat_laundry: 1, id_layanan: 1, id_paket: 1 });
+  assert.equal(res.status, 403);
+});
+
+test('CORS allows production + localhost, rejects others', async () => {
+  const ok1 = await fetch(base + '/api/paket', { headers: { Origin: 'https://ayikloundrey.vercel.app' } });
+  assert.equal(ok1.headers.get('access-control-allow-origin'), 'https://ayikloundrey.vercel.app');
+  const ok2 = await fetch(base + '/api/paket', { headers: { Origin: 'http://localhost:5173' } });
+  assert.equal(ok2.headers.get('access-control-allow-origin'), 'http://localhost:5173');
+  const ok3 = await fetch(base + '/api/paket', { headers: { Origin: 'http://127.0.0.1:3000' } });
+  assert.equal(ok3.headers.get('access-control-allow-origin'), 'http://127.0.0.1:3000');
+  const bad = await fetch(base + '/api/paket', { headers: { Origin: 'https://evil.example.com' } });
+  assert.equal(bad.headers.get('access-control-allow-origin'), null);
+  assert.equal(bad.status, 200);
+  const pre = await fetch(base + '/api/orderan', { method: 'OPTIONS', headers: { Origin: 'https://evil.example.com', 'Access-Control-Request-Method': 'POST' } });
+  assert.equal(pre.headers.get('access-control-allow-origin'), null);
+});
+
+test('login works, wrong password 401, and rate limit returns 429', async () => {
+  loginRateLimiter.reset();
+  const ok = await jsonReq('POST', '/api/auth/login', { username: 'admin', password: 'correct-password' });
+  assert.equal(ok.res.status, 200);
+  assert.ok(ok.json.data.token);
+
+  let last;
+  for (let i = 0; i < 6; i++) {
+    last = await jsonReq('POST', '/api/auth/login', { username: 'admin', password: 'wrong' });
+  }
+  assert.equal(last.res.status, 429);
+  assert.ok(last.res.headers.get('retry-after'));
+  loginRateLimiter.reset();
+  const wrong = await jsonReq('POST', '/api/auth/login', { username: 'admin', password: 'wrong' });
+  assert.equal(wrong.res.status, 401);
+});
+
+test('production error handler hides internal err.message, non-production shows it', async () => {
+  const orig = prisma.paket.findMany;
+  prisma.paket.findMany = async () => { throw new Error('connect ECONNREFUSED db.internal:5432 secret'); };
+  try {
+    process.env.NODE_ENV = 'production';
+    const p = await jsonReq('GET', '/api/paket');
+    assert.equal(p.res.status, 500);
+    assert.equal(p.json.message.includes('ECONNREFUSED'), false);
+    assert.equal(p.json.message.includes('secret'), false);
+
+    process.env.NODE_ENV = 'test';
+    const d = await jsonReq('GET', '/api/paket');
+    assert.equal(d.res.status, 500);
+    assert.equal(d.json.message.includes('ECONNREFUSED'), true);
+  } finally {
+    process.env.NODE_ENV = 'test';
+    prisma.paket.findMany = orig;
+  }
+});
+
+test('malformed JSON returns 400', async () => {
+  const res = await fetch(base + '/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{bad' });
+  assert.equal(res.status, 400);
+});
+
+test('GET /api/bootstrap preserves Vary: Origin and Authorization', async () => {
+  const res = await fetch(base + '/api/bootstrap', { headers: { Origin: 'https://ayikloundrey.vercel.app' } });
+  assert.equal(res.status, 200);
+  const vary = (res.headers.get('vary') || '').toLowerCase();
+  assert.ok(vary.includes('origin'), vary);
+  assert.ok(vary.includes('authorization'), vary);
+});
+
+test('update orderan status-only preserves historical total_harga even after price change', async () => {
+  const t = await getToken();
+  const prevPrice = layanan[0].harga_per_kg;
+  const oldTotal = orders.find((o) => o.id_orderan === 1).total_harga;
+  layanan[0].harga_per_kg = 99999;
+  try {
+    const { res, json } = await jsonReq('PUT', '/api/orderan/1', { status: 'Selesai', total_harga: 1 }, { Authorization: 'Bearer ' + t });
+    assert.equal(res.status, 200);
+    assert.equal(json.data.total_harga, oldTotal);
+  } finally {
+    layanan[0].harga_per_kg = prevPrice;
+  }
+});
+
+test('prisma singleton stored on globalThis', () => {
+  assert.equal(globalThis.__ayikPrisma, prisma);
+});
+
+// ---------------------------------------------------------------- static checks
+const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((d) => {
+  if (d.name === 'node_modules' || d.name === '.git') return [];
+  const p = path.join(dir, d.name);
+  return d.isDirectory() ? walk(p) : [p];
+});
+const frontFiles = () => walk(ROOT).filter((f) => /\.(html|js)$/.test(f) && !f.includes('/tests/') && !f.includes('/backend/'));
+
+test('static: no inline onclick handlers and no user-scalable=no', () => {
+  for (const f of frontFiles()) {
+    const s = fs.readFileSync(f, 'utf8');
+    assert.equal(/onclick\s*=/.test(s), false, 'inline onclick in ' + f);
+    assert.equal(/user-scalable\s*=\s*no/.test(s), false, 'user-scalable in ' + f);
+    assert.equal(/lucide@latest/.test(s), false, 'unpinned lucide in ' + f);
+  }
+});
+
+test('static: rendering files escape dynamic data and avoid template-literal innerHTML', () => {
+  for (const f of ['tampilan-public/app.js', 'dashboard.html', 'orderan.html', 'layanan.html', 'paket.html']) {
+    const s = fs.readFileSync(path.join(ROOT, f), 'utf8');
+    assert.ok(s.includes('escapeHtml('), f);
+    assert.equal(/innerHTML\s*=\s*\x60/.test(s), false, 'template-literal innerHTML in ' + f);
+  }
+});
+
+test('static: database.sql removed, assets webp, vercel region sin1, title fixed, maps link', () => {
+  assert.equal(fs.existsSync(path.join(ROOT, 'database.sql')), false);
+  const logos = fs.readdirSync(path.join(ROOT, 'tampilan-public/asset-logo'));
+  assert.equal(logos.filter((f) => f.endsWith('.png')).length, 0);
+  assert.equal(logos.filter((f) => f.endsWith('.webp')).length, 6);
+  const vercel = JSON.parse(fs.readFileSync(path.join(ROOT, 'vercel.json'), 'utf8'));
+  assert.deepEqual(vercel.regions, ['sin1']);
+  const pub = fs.readFileSync(path.join(ROOT, 'tampilan-public/index.html'), 'utf8');
+  assert.equal(pub.includes('LaundryKu'), false);
+  assert.ok(pub.includes('<title>Ayik Loundrey'));
+  assert.ok(pub.includes('href="https://maps.app.goo.gl/HKPzotVNt8ievv816" target="_blank" rel="noopener noreferrer"'));
+  assert.ok(pub.includes('rel="preconnect" href="https://fonts.googleapis.com"'));
+  const appjs = fs.readFileSync(path.join(ROOT, 'tampilan-public/app.js'), 'utf8');
+  for (const w of ['Completed', 'In Progress', 'Hours']) assert.equal(appjs.includes(w), false, w);
+});
+
+test('static: migration is additive enum change', () => {
+  const sql = fs.readFileSync(path.join(ROOT, 'backend/prisma/migrations/20261228_add_order_status_values/migration.sql'), 'utf8');
+  for (const v of ['Diterima', 'Dicuci', 'Disetrika', 'Siap Diambil']) {
+    assert.ok(sql.includes('ALTER TYPE "OrderStatus" ADD VALUE IF NOT EXISTS \'' + v + '\''), v);
+  }
+  assert.equal(/DROP|DELETE|UPDATE/i.test(sql.replace(/--.*$/gm, '')), false);
+});
+
+test('static: browser cache keys use ayik_cache_v1_ prefix', () => {
+  const admin = fs.readFileSync(path.join(ROOT, 'js/api.js'), 'utf8');
+  const pub = fs.readFileSync(path.join(ROOT, 'tampilan-public/app.js'), 'utf8');
+  assert.ok(admin.includes("const CACHE_PREFIX = 'ayik_cache_' + CACHE_VERSION + '_';"));
+  assert.ok(admin.includes("const CACHE_VERSION = 'v1';"));
+  assert.ok(pub.includes("const CACHE_KEY = 'ayik_cache_v1_bootstrap';"));
+  for (const f of frontFiles()) {
+    assert.equal(/(CACHE_KEY|CACHE_PREFIX)\s*=\s*['"]ayik:cache:/.test(fs.readFileSync(f, 'utf8')), false, 'old cache prefix in ' + f);
+  }
+});
