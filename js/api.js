@@ -45,8 +45,15 @@ const refreshIcons = () => {
 // ---------------------------------------------------------------------------
 // Status orderan (kompatibel dengan data lama "Diproses" / "Selesai")
 // ---------------------------------------------------------------------------
-// 3 tahap status. Admin bebas mengubah ke status mana saja (termasuk mundur dari Selesai).
-const ORDER_STATUSES = ['Diterima', 'Diproses', 'Selesai'];
+// 4 tahap status admin. Admin bebas mengubah ke status mana saja (termasuk membatalkan Sudah Diambil).
+const ORDER_STATUSES = ['Diterima', 'Diproses', 'Selesai', 'Diambil'];
+
+const STATUS_DISPLAY_LABELS = {
+    Diterima: 'Diterima',
+    Diproses: 'Diproses',
+    Selesai: 'Selesai',
+    Diambil: 'Sudah Diambil'
+};
 
 // Status lama dari alur 5 tahap ditampilkan sebagai "Diproses"
 const LEGACY_IN_PROGRESS = ['Dicuci', 'Disetrika', 'Siap Diambil', 'Siap_Diambil', 'SiapDiambil'];
@@ -56,19 +63,28 @@ const normalizeStatus = (status) => {
     return LEGACY_IN_PROGRESS.includes(s) ? 'Diproses' : s;
 };
 
+const statusLabel = (status) => {
+    const norm = normalizeStatus(status);
+    return STATUS_DISPLAY_LABELS[norm] || norm;
+};
+
 const statusClass = (status) => {
     switch (normalizeStatus(status)) {
+        case 'Diambil': return 'status-diambil';
         case 'Selesai': return 'status-selesai';
         case 'Diterima': return 'status-diterima';
         default: return 'status-diproses';
     }
 };
 
-const isActiveStatus = (status) => normalizeStatus(status) !== 'Selesai';
+const isActiveStatus = (status) => {
+    const norm = normalizeStatus(status);
+    return norm !== 'Selesai' && norm !== 'Diambil';
+};
 
 const statusBadgeHtml = (status) => {
-    const label = normalizeStatus(status);
-    return '<span class="status-badge ' + statusClass(label) + '">' + escapeHtml(label) + '</span>';
+    const norm = normalizeStatus(status);
+    return '<span class="status-badge ' + statusClass(norm) + '">' + escapeHtml(statusLabel(norm)) + '</span>';
 };
 
 const statusSwitchHtml = (id, status, busy = false) => {
@@ -77,9 +93,10 @@ const statusSwitchHtml = (id, status, busy = false) => {
     const buttons = ORDER_STATUSES.map((st) => {
         const key = st.toLowerCase();
         const isActive = active === st;
+        const label = statusLabel(st);
         return '<button type="button" class="status-btn status-btn-' + key + (isActive ? ' is-active' : '') + '"' +
             ' data-action="set-status" data-id="' + idAttr + '" data-status="' + st + '"' +
-            ' aria-pressed="' + (isActive ? 'true' : 'false') + '"' + (busy ? ' disabled' : '') + '>' + st + '</button>';
+            ' aria-pressed="' + (isActive ? 'true' : 'false') + '"' + (busy ? ' disabled' : '') + '>' + escapeHtml(label) + '</button>';
     }).join('');
     return '<div class="status-switch' + (busy ? ' is-busy' : '') + '" role="group" aria-label="Status orderan #' + idAttr + '" data-order-id="' + idAttr + '">' + buttons + '</div>';
 };

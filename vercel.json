@@ -51,6 +51,10 @@
       "dest": "/paket.html"
     },
     {
+      "src": "/riwayat",
+      "dest": "/riwayat.html"
+    },
+    {
       "src": "/css/(.*)",
       "dest": "/css/$1"
     },

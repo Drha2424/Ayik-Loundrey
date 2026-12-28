@@ -951,3 +951,263 @@ html[data-theme="light"] .wa-feedback.is-error {
     justify-content: center;
   }
 }
+
+/* ==========================================================================
+   PR #10: Status Sudah Diambil (Dark & Light WCAG 2.1 AA) + Riwayat & Rekap
+   ========================================================================== */
+.status-diambil {
+  background: rgba(139, 92, 246, 0.2);
+  color: #ddd6fe;
+  border: 1px solid rgba(167, 139, 250, 0.45);
+}
+.status-btn-diambil.is-active {
+  background: rgba(139, 92, 246, 0.26);
+  color: #ede9fe;
+  border-color: rgba(167, 139, 250, 0.6);
+}
+html[data-theme="light"] .status-diambil {
+  background: #ede9fe;
+  color: #5b21b6;
+  border-color: #c4b5fd;
+}
+html[data-theme="light"] .status-btn-diambil.is-active {
+  background: #ede9fe;
+  color: #5b21b6;
+  border-color: #a78bfa;
+}
+
+/* Dashboard — Kartu Ringkasan Pendapatan Bulan Ini */
+.stat-revenue-value {
+  font-size: 1.85rem;
+  line-height: 1.2;
+  color: #34d399;
+  font-variant-numeric: tabular-nums;
+  margin-bottom: 0.45rem;
+}
+html[data-theme="light"] .stat-revenue-value {
+  color: #047857;
+}
+.stat-revenue-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.stat-sub {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+.stat-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--primary);
+  text-decoration: none;
+}
+.stat-link:hover {
+  text-decoration: underline;
+}
+.stat-link svg, .stat-link i {
+  width: 14px;
+  height: 14px;
+}
+
+/* Halaman Riwayat & Rekap */
+:root {
+  --chart-bar: rgba(56, 189, 248, 0.62);
+  --chart-bar-hover: rgba(56, 189, 248, 0.9);
+  --chart-bar-active: #34d399;
+  --chart-grid: rgba(148, 163, 184, 0.16);
+  --chart-text: #cbd5e1;
+  --chart-muted: #94a3b8;
+}
+html[data-theme="light"] {
+  --chart-bar: rgba(2, 132, 199, 0.68);
+  --chart-bar-hover: #0284c7;
+  --chart-bar-active: #059669;
+  --chart-grid: rgba(100, 116, 139, 0.2);
+  --chart-text: #1e293b;
+  --chart-muted: #475569;
+}
+
+.rekap-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+.btn-export-xlsx {
+  background: #15803d;
+  color: #ffffff;
+}
+.btn-export-xlsx:hover:not(:disabled) {
+  background: #166534;
+}
+.btn-export-csv {
+  background: rgba(148, 163, 184, 0.16);
+  color: var(--text-main);
+  border: 1px solid var(--border);
+}
+.btn-export-csv:hover:not(:disabled) {
+  background: rgba(148, 163, 184, 0.26);
+}
+html[data-theme="light"] .btn-export-csv {
+  background: #f1f5f9;
+  color: #0f172a;
+  border-color: #cbd5e1;
+}
+html[data-theme="light"] .btn-export-csv:hover:not(:disabled) {
+  background: #e2e8f0;
+}
+
+.rekap-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 1.25rem;
+  margin-bottom: 1.5rem;
+}
+.rekap-kpi-label {
+  color: var(--text-muted);
+  font-size: 0.88rem;
+  margin-bottom: 0.4rem;
+}
+.rekap-kpi-value {
+  font-size: 1.75rem;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  margin-bottom: 0.35rem;
+}
+.rekap-kpi-value.is-accent {
+  color: #34d399;
+}
+html[data-theme="light"] .rekap-kpi-value.is-accent {
+  color: #047857;
+}
+.rekap-kpi-note {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.rekap-filters {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.25rem;
+}
+.rekap-filter-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+.rekap-filter-group label {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.rekap-filter-group select {
+  padding: 0.55rem 0.85rem;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: rgba(15, 23, 42, 0.55);
+  color: var(--text-main);
+  font-family: inherit;
+  font-size: 0.9rem;
+}
+html[data-theme="light"] .rekap-filter-group select {
+  background: #ffffff;
+  color: #0f172a;
+  border-color: #cbd5e1;
+}
+.rekap-period-badge {
+  margin-left: auto;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.chart-card {
+  margin-bottom: 1.5rem;
+}
+.chart-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+}
+.chart-head h3 {
+  margin: 0;
+}
+.chart-hint {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+.chart-wrap {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.bar-chart-svg {
+  width: 100%;
+  min-width: 560px;
+  height: auto;
+  display: block;
+}
+.bar-chart-svg .chart-bar-rect {
+  fill: var(--chart-bar);
+  cursor: pointer;
+  transition: fill 0.15s ease;
+}
+.bar-chart-svg .chart-bar-rect:hover {
+  fill: var(--chart-bar-hover);
+}
+.bar-chart-svg .chart-bar-rect.is-selected {
+  fill: var(--chart-bar-active);
+}
+.bar-chart-svg .chart-grid-line {
+  stroke: var(--chart-grid);
+  stroke-width: 1;
+}
+.bar-chart-svg .chart-axis-label {
+  fill: var(--chart-muted);
+  font-size: 11px;
+  font-family: inherit;
+}
+.bar-chart-svg .chart-val-label {
+  fill: var(--chart-text);
+  font-size: 10px;
+  font-weight: 600;
+  font-family: inherit;
+}
+
+.rekap-tfoot td {
+  font-weight: 700;
+  border-top: 2px solid var(--border);
+  background: rgba(148, 163, 184, 0.08);
+  font-variant-numeric: tabular-nums;
+}
+html[data-theme="light"] .rekap-tfoot td {
+  background: #f8fafc;
+}
+
+@media (max-width: 768px) {
+  .rekap-header-actions {
+    width: 100%;
+  }
+  .rekap-header-actions .btn {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+  .rekap-period-badge {
+    margin-left: 0;
+    width: 100%;
+  }
+  .m-tabbar .m-tab {
+    font-size: 0.68rem;
+    padding: 0.35rem 0.2rem;
+  }
+}

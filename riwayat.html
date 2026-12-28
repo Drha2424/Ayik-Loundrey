@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Riwayat &amp; Rekap - Ayik Loundry</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <script>
+      (function () {
+        try {
+          var t = localStorage.getItem('ayik_admin_theme') === 'light' ? 'light' : 'dark';
+          document.documentElement.setAttribute('data-theme', t);
+        } catch (e) {
+          document.documentElement.setAttribute('data-theme', 'dark');
+        }
+      })();
+    </script>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/skeleton.css">
+    <script src="https://unpkg.com/lucide@1.96.0"></script>
+</head>
+<body class="skeleton-dark">
+    <div class="bg-glow"></div>
+    <div class="bg-glow-2"></div>
+
+    <!-- Navigasi mobile -->
+    <header class="m-header">
+        <a href="dashboard.html" class="brand">Ayik Loundry</a>
+        <div class="m-header-actions">
+            <button type="button" class="m-icon-btn m-theme-btn" data-theme-toggle aria-pressed="false" aria-label="Ganti ke mode terang"><i data-lucide="sun" aria-hidden="true"></i></button>
+            <button type="button" class="m-icon-btn danger" data-action="logout" aria-label="Logout"><i data-lucide="log-out" aria-hidden="true"></i></button>
+        </div>
+    </header>
+    <nav class="m-tabbar" aria-label="Navigasi admin">
+        <a href="dashboard.html" class="m-tab"><i data-lucide="layout-dashboard" aria-hidden="true"></i><span>Dashboard</span></a>
+        <a href="orderan.html" class="m-tab"><i data-lucide="shopping-bag" aria-hidden="true"></i><span>Orderan</span></a>
+        <a href="riwayat.html" class="m-tab active" aria-current="page"><i data-lucide="bar-chart-3" aria-hidden="true"></i><span>Riwayat</span></a>
+        <a href="layanan.html" class="m-tab"><i data-lucide="layers" aria-hidden="true"></i><span>Layanan</span></a>
+        <a href="paket.html" class="m-tab"><i data-lucide="package" aria-hidden="true"></i><span>Paket</span></a>
+    </nav>
+
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar fade-in">
+            <a href="tampilan-public/index.html" class="brand" style="text-decoration: none; display: block; color: inherit; cursor: pointer;">Ayik Loundry</a>
+            <ul class="nav-links">
+                <li class="nav-item"><a href="dashboard.html" class="nav-link"><i data-lucide="layout-dashboard"></i> Dashboard</a></li>
+                <li class="nav-item"><a href="orderan.html" class="nav-link"><i data-lucide="shopping-bag"></i> Data Orderan</a></li>
+                <li class="nav-item"><a href="riwayat.html" class="nav-link active" aria-current="page"><i data-lucide="bar-chart-3"></i> Riwayat &amp; Rekap</a></li>
+                <li class="nav-item"><a href="layanan.html" class="nav-link"><i data-lucide="layers"></i> Master Layanan</a></li>
+                <li class="nav-item"><a href="paket.html" class="nav-link"><i data-lucide="package"></i> Master Paket</a></li>
+            </ul>
+            <div class="sidebar-footer">
+                <button type="button" class="theme-toggle-btn sidebar-theme-btn" data-theme-toggle aria-pressed="false" aria-label="Ganti ke mode terang">
+                    <i data-lucide="sun" aria-hidden="true"></i>
+                    <span class="theme-toggle-label">Mode Terang</span>
+                </button>
+                <button type="button" data-action="logout" class="btn btn-danger"><i data-lucide="log-out"></i> Keluar</button>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content fade-in">
+            <div class="page-header">
+                <div>
+                    <h1>Riwayat &amp; Rekap</h1>
+                    <p style="color: var(--text-muted)">Rekap pendapatan bulanan dan riwayat seluruh pesanan (menghitung semua pesanan tercatat)</p>
+                </div>
+                <div class="rekap-header-actions">
+                    <button type="button" class="btn btn-export-xlsx" id="btn-export-xlsx" disabled><i data-lucide="file-spreadsheet"></i> Export Excel (.xlsx)</button>
+                    <button type="button" class="btn btn-export-csv" id="btn-export-csv" disabled><i data-lucide="download"></i> Export CSV</button>
+                </div>
+            </div>
+
+            <div id="error-banner" class="error-banner" role="alert" hidden></div>
+
+            <!-- Ringkasan Pendapatan -->
+            <div class="rekap-summary-grid">
+                <div class="glass-card">
+                    <div class="rekap-kpi-label" id="kpi-period-label">Pendapatan Periode Terpilih</div>
+                    <h2 class="rekap-kpi-value is-accent" id="stat-period-revenue"><span class="sk sk-stat-value" aria-hidden="true"></span></h2>
+                    <div class="rekap-kpi-note" id="stat-period-note">Memuat…</div>
+                </div>
+                <div class="glass-card">
+                    <div class="rekap-kpi-label">Total Pendapatan Keseluruhan</div>
+                    <h2 class="rekap-kpi-value" id="stat-all-revenue"><span class="sk sk-stat-value" aria-hidden="true"></span></h2>
+                    <div class="rekap-kpi-note" id="stat-all-note">Semua waktu · seluruh pesanan tercatat</div>
+                </div>
+                <div class="glass-card">
+                    <div class="rekap-kpi-label">Jumlah Pesanan (Periode)</div>
+                    <h2 class="rekap-kpi-value" id="stat-period-count"><span class="sk sk-stat-value" aria-hidden="true"></span></h2>
+                    <div class="rekap-kpi-note" id="stat-diambil-note">Memuat…</div>
+                </div>
+            </div>
+
+            <!-- Filter Bulan & Tahun -->
+            <div class="glass-card" style="margin-bottom: 1.5rem; padding: 1.1rem 1.35rem;">
+                <div class="rekap-filters" style="margin-bottom: 0;">
+                    <div class="rekap-filter-group">
+                        <label for="filter-year">Tahun</label>
+                        <select id="filter-year" aria-label="Filter tahun">
+                            <option value="all">Semua Waktu</option>
+                        </select>
+                    </div>
+                    <div class="rekap-filter-group">
+                        <label for="filter-month">Bulan</label>
+                        <select id="filter-month" aria-label="Filter bulan">
+                            <option value="all">Semua Bulan</option>
+                            <option value="1">Januari</option>
+                            <option value="2">Februari</option>
+                            <option value="3">Maret</option>
+                            <option value="4">April</option>
+                            <option value="5">Mei</option>
+                            <option value="6">Juni</option>
+                            <option value="7">Juli</option>
+                            <option value="8">Agustus</option>
+                            <option value="9">September</option>
+                            <option value="10">Oktober</option>
+                            <option value="11">November</option>
+                            <option value="12">Desember</option>
+                        </select>
+                    </div>
+                    <span class="rekap-period-badge" id="active-period-badge">Menampilkan data…</span>
+                </div>
+            </div>
+
+            <!-- Grafik Bar Pendapatan Bulanan -->
+            <div class="glass-card chart-card">
+                <div class="chart-head">
+                    <h3 id="chart-title">Grafik Pendapatan Bulanan</h3>
+                    <span class="chart-hint">Klik batang bulan untuk menyaring tabel riwayat</span>
+                </div>
+                <div class="chart-wrap" id="monthly-chart-container" aria-label="Grafik bar pendapatan bulanan">
+                    <div style="height: 220px; display: flex; align-items: center; justify-content: center; color: var(--text-muted);">Memuat grafik…</div>
+                </div>
+            </div>
+
+            <!-- Tabel Riwayat Pesanan -->
+            <div class="glass-card">
+                <div class="chart-head" style="margin-bottom: 1rem;">
+                    <h3>Tabel Riwayat Pesanan</h3>
+                    <span class="chart-hint" id="table-count-label"></span>
+                </div>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Tanggal</th>
+                                <th>Nama Pelanggan</th>
+                                <th>Paket / Layanan</th>
+                                <th>Berat / Qty</th>
+                                <th>Status</th>
+                                <th style="text-align:right">Total Harga</th>
+                            </tr>
+                        </thead>
+                        <tbody id="riwayat-table" aria-busy="true">
+                            <tr class="sr-only"><td colspan="6">Memuat data…</td></tr>
+                            <tr class="skeleton-row" aria-hidden="true"><td data-label="Tanggal"><span class="sk sk-td" style="width:70%;"></span></td><td data-label="Nama Pelanggan"><span class="sk sk-td" style="width:75%;"></span></td><td data-label="Paket / Layanan"><span class="sk sk-td" style="width:80%;"></span></td><td data-label="Berat / Qty"><span class="sk sk-td" style="width:55%;"></span></td><td data-label="Status"><span class="sk sk-badge sk-pill" style="width:84px;"></span></td><td data-label="Total Harga"><span class="sk sk-td" style="width:70%;"></span></td></tr>
+                            <tr class="skeleton-row" aria-hidden="true"><td data-label="Tanggal"><span class="sk sk-td" style="width:70%;"></span></td><td data-label="Nama Pelanggan"><span class="sk sk-td" style="width:75%;"></span></td><td data-label="Paket / Layanan"><span class="sk sk-td" style="width:80%;"></span></td><td data-label="Berat / Qty"><span class="sk sk-td" style="width:55%;"></span></td><td data-label="Status"><span class="sk sk-badge sk-pill" style="width:84px;"></span></td><td data-label="Total Harga"><span class="sk sk-td" style="width:70%;"></span></td></tr>
+                        </tbody>
+                        <tfoot class="rekap-tfoot" id="riwayat-tfoot" hidden>
+                            <tr>
+                                <td colspan="5" id="tfoot-label">Total Pendapatan</td>
+                                <td style="text-align:right" id="tfoot-total">Rp 0</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="js/api.js"></script>
+    <script src="js/export.js"></script>
+    <script>
+        const MONTH_NAMES = [
+            'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+            'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+        ];
+
+        const banner = document.getElementById('error-banner');
+        const selYear = document.getElementById('filter-year');
+        const selMonth = document.getElementById('filter-month');
+        const tbody = document.getElementById('riwayat-table');
+        const tfoot = document.getElementById('riwayat-tfoot');
+        const tfootLabel = document.getElementById('tfoot-label');
+        const tfootTotal = document.getElementById('tfoot-total');
+        const chartContainer = document.getElementById('monthly-chart-container');
+        const chartTitle = document.getElementById('chart-title');
+        const btnXlsx = document.getElementById('btn-export-xlsx');
+        const btnCsv = document.getElementById('btn-export-csv');
+        const activePeriodBadge = document.getElementById('active-period-badge');
+        const tableCountLabel = document.getElementById('table-count-label');
+
+        const nowWitaYear = Number(new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Makassar', year: 'numeric' }).format(new Date()));
+        const state = {
+            year: String(nowWitaYear),
+            month: 'all',
+            data: null
+        };
+
+        function formatDateShort(iso) {
+            if (!iso) return '-';
+            const d = new Date(iso);
+            if (Number.isNaN(d.getTime())) return '-';
+            return d.toLocaleDateString('id-ID', {
+                timeZone: 'Asia/Makassar',
+                day: '2-digit',
+                month: 'short',
+                year: 'numeric'
+            });
+        }
+
+        function formatCompactRupiah(val) {
+            const n = Number(val) || 0;
+            if (n >= 1000000) return (n / 1000000).toFixed(1).replace(/\.0$/, '') + ' jt';
+            if (n >= 1000) return Math.round(n / 1000) + ' rb';
+            return String(n);
+        }
+
+        function getActivePeriodLabel() {
+            if (state.year === 'all') return 'Semua Waktu';
+            if (state.month === 'all') return 'Semua Bulan ' + state.year;
+            const mIdx = Number(state.month) - 1;
+            return (MONTH_NAMES[mIdx] || '') + ' ' + state.year;
+        }
+
+        function getExportFilename(ext) {
+            const slug = state.year === 'all'
+                ? 'semua-waktu'
+                : (state.month === 'all' ? state.year : state.year + '-' + String(state.month).padStart(2, '0'));
+            return 'rekap-ayik-loundry-' + slug + '.' + ext;
+        }
+
+        function populateYears(years) {
+            const currentVal = state.year;
+            const list = Array.isArray(years) && years.length ? years : [nowWitaYear];
+            selYear.innerHTML = '<option value="all">Semua Waktu</option>' +
+                list.map((y) => '<option value="' + escapeHtml(y) + '">' + escapeHtml(y) + '</option>').join('');
+            selYear.value = currentVal;
+            selMonth.disabled = state.year === 'all';
+            if (state.year === 'all') selMonth.value = 'all';
+            else selMonth.value = state.month;
+        }
+
+        function renderBarChart(monthly, chartYear) {
+            chartTitle.textContent = 'Grafik Pendapatan Bulanan (' + chartYear + ')';
+            const items = Array.isArray(monthly) ? monthly : [];
+            const maxVal = Math.max(1000, ...items.map((m) => Number(m.pendapatan) || 0));
+
+            const W = 720;
+            const H = 240;
+            const padL = 56;
+            const padR = 16;
+            const padT = 26;
+            const padB = 34;
+            const plotW = W - padL - padR;
+            const plotH = H - padT - padB;
+            const step = plotW / 12;
+            const barW = Math.min(34, step * 0.58);
+
+            const gridLines = [0, 0.25, 0.5, 0.75, 1].map((ratio) => {
+                const y = padT + plotH * (1 - ratio);
+                const val = Math.round(maxVal * ratio);
+                return '<line class="chart-grid-line" x1="' + padL + '" y1="' + y.toFixed(1) + '" x2="' + (W - padR) + '" y2="' + y.toFixed(1) + '"/>' +
+                    '<text class="chart-axis-label" x="' + (padL - 8) + '" y="' + (y + 4).toFixed(1) + '" text-anchor="end">' + escapeHtml(formatCompactRupiah(val)) + '</text>';
+            }).join('');
+
+            const bars = items.map((m, idx) => {
+                const val = Number(m.pendapatan) || 0;
+                const h = val > 0 ? Math.max(4, (val / maxVal) * plotH) : 0;
+                const cx = padL + step * idx + step / 2;
+                const x = cx - barW / 2;
+                const y = padT + plotH - h;
+                const selected = state.year !== 'all' && Number(state.month) === m.month;
+                const tip = m.full_label + ' ' + chartYear + ': ' + formatRupiah(val) + ' (' + m.jumlah_pesanan + ' pesanan)';
+                return '<g class="chart-bar-group" data-month="' + m.month + '" data-year="' + chartYear + '">' +
+                    '<rect class="chart-bar-rect' + (selected ? ' is-selected' : '') + '" x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + h.toFixed(1) + '" rx="5">' +
+                    '<title>' + escapeHtml(tip) + '</title></rect>' +
+                    (val > 0 ? '<text class="chart-val-label" x="' + cx.toFixed(1) + '" y="' + Math.max(12, y - 6).toFixed(1) + '" text-anchor="middle">' + escapeHtml(formatCompactRupiah(val)) + '</text>' : '') +
+                    '<text class="chart-axis-label" x="' + cx.toFixed(1) + '" y="' + (H - 12) + '" text-anchor="middle">' + escapeHtml(m.label) + '</text>' +
+                    '</g>';
+            }).join('');
+
+            chartContainer.innerHTML = '<svg class="bar-chart-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Grafik pendapatan bulanan ' + escapeHtml(chartYear) + '">' +
+                gridLines + bars + '</svg>';
+        }
+
+        function renderRekap(data) {
+            state.data = data;
+            populateYears(data.available_years);
+
+            const sum = data.summary || {};
+            const periodLabel = getActivePeriodLabel();
+            document.getElementById('kpi-period-label').textContent = 'Pendapatan (' + periodLabel + ')';
+            document.getElementById('stat-period-revenue').textContent = formatRupiah(sum.total_pendapatan_periode);
+            document.getElementById('stat-period-note').textContent = (sum.total_pesanan_periode || 0) + ' pesanan pada periode ini';
+
+            document.getElementById('stat-all-revenue').textContent = formatRupiah(sum.total_pendapatan_semua);
+            document.getElementById('stat-all-note').textContent = (sum.total_pesanan_semua || 0) + ' total pesanan tercatat (semua waktu)';
+
+            document.getElementById('stat-period-count').textContent = sum.total_pesanan_periode || 0;
+            document.getElementById('stat-diambil-note').textContent = (sum.diambil_periode || 0) + ' sudah diambil';
+
+            activePeriodBadge.textContent = 'Periode aktif: ' + periodLabel;
+            renderBarChart(data.monthly, data.filters ? data.filters.chart_year : nowWitaYear);
+
+            const orders = Array.isArray(data.orders) ? data.orders : [];
+            tableCountLabel.textContent = orders.length + ' pesanan';
+            btnXlsx.disabled = orders.length === 0;
+            btnCsv.disabled = orders.length === 0;
+
+            tbody.removeAttribute('aria-busy');
+            if (orders.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding: 2rem; color: var(--text-muted);">Belum ada pesanan pada periode ' + escapeHtml(periodLabel) + '.</td></tr>';
+                tfoot.hidden = true;
+                return;
+            }
+
+            tbody.innerHTML = orders.map((o) => {
+                const namaLayanan = o.layanan ? o.layanan.nama_layanan : '-';
+                const namaPaket = o.paket ? o.paket.nama_paket : '-';
+                const unit = String(namaLayanan).toLowerCase() === 'lain lain' ? 'pcs' : 'kg';
+                return '<tr>' +
+                    '<td data-label="Tanggal">' + escapeHtml(formatDateShort(o.waktu_masuk)) + '</td>' +
+                    '<td data-label="Nama Pelanggan" style="font-weight: 500">' + escapeHtml(o.nama_pelanggan) + '</td>' +
+                    '<td data-label="Paket / Layanan">' + escapeHtml(namaLayanan) + ' &middot; ' + escapeHtml(namaPaket) + '</td>' +
+                    '<td data-label="Berat / Qty">' + escapeHtml(o.berat_laundry) + ' ' + unit + '</td>' +
+                    '<td data-label="Status">' + statusBadgeHtml(o.status) + '</td>' +
+                    '<td data-label="Total Harga" style="text-align:right; font-variant-numeric: tabular-nums;">' + escapeHtml(formatRupiah(o.total_harga)) + '</td>' +
+                    '</tr>';
+            }).join('');
+
+            tfootLabel.textContent = 'Total Pendapatan (' + orders.length + ' pesanan)';
+            tfootTotal.textContent = formatRupiah(sum.total_pendapatan_periode);
+            tfoot.hidden = false;
+        }
+
+        async function loadRekap() {
+            hideErrorBanner(banner);
+            const params = new URLSearchParams({ year: state.year, month: state.month });
+            try {
+                const res = await fetchAPI('/orderan/rekap?' + params.toString());
+                renderRekap(res.data);
+            } catch (err) {
+                tbody.removeAttribute('aria-busy');
+                tbody.innerHTML = '<tr><td colspan="6" style="text-align:center">Data rekap gagal dimuat</td></tr>';
+                tfoot.hidden = true;
+                showErrorBanner(banner, 'Gagal memuat riwayat & rekap. ' + err.message, () => loadRekap());
+            }
+        }
+
+        selYear.addEventListener('change', () => {
+            state.year = selYear.value;
+            if (state.year === 'all') {
+                state.month = 'all';
+                selMonth.value = 'all';
+                selMonth.disabled = true;
+            } else {
+                selMonth.disabled = false;
+            }
+            loadRekap();
+        });
+
+        selMonth.addEventListener('change', () => {
+            state.month = selMonth.value;
+            loadRekap();
+        });
+
+        chartContainer.addEventListener('click', (e) => {
+            const grp = e.target.closest('.chart-bar-group');
+            if (!grp) return;
+            const pickedMonth = grp.dataset.month;
+            const pickedYear = grp.dataset.year;
+            if (state.year === 'all') state.year = pickedYear;
+            state.month = state.month === pickedMonth ? 'all' : pickedMonth;
+            loadRekap();
+        });
+
+        btnXlsx.addEventListener('click', () => {
+            if (!state.data || !window.AyikExport) return;
+            window.AyikExport.downloadXlsx(state.data.orders, getExportFilename('xlsx'), {
+                periodLabel: getActivePeriodLabel(),
+                sheetName: 'Riwayat & Rekap'
+            });
+        });
+
+        btnCsv.addEventListener('click', () => {
+            if (!state.data || !window.AyikExport) return;
+            window.AyikExport.downloadCsv(state.data.orders, getExportFilename('csv'), {
+                periodLabel: getActivePeriodLabel()
+            });
+        });
+
+        loadRekap();
+    </script>
+</body>
+</html>

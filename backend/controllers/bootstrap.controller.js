@@ -27,13 +27,15 @@ export const getBootstrap = async (req, res, next) => {
       prisma.paket.findMany({ orderBy: { id_paket: 'asc' } }),
       prisma.layanan.findMany({ orderBy: { id_layanan: 'asc' } }),
       prisma.orderan.findMany({
+        where: { status: { not: 'Diambil' } },
         include: { layanan: true, paket: true },
         orderBy: [{ waktu_masuk: 'desc' }, { id_orderan: 'desc' }]
       }),
       readWhatsappNumber()
     ]);
 
-    const data = { paket, layanan, orderan: orderan.map(serializeOrderan), whatsapp_number };
+    const publicOrders = orderan.map(serializeOrderan).filter((o) => o.status !== 'Diambil');
+    const data = { paket, layanan, orderan: publicOrders, whatsapp_number };
     const etag = computeBootstrapETag(data);
     res.set('ETag', etag);
 
