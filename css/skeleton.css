@@ -75,14 +75,13 @@ tr.skeleton-row:hover { background: transparent; }
 .toolbar select {
   width: 100%;
   padding: 0.7rem 1rem;
-  background: rgba(15, 23, 42, 0.6);
+  background: var(--bg-input, rgba(15, 23, 42, 0.6));
   border: 1px solid var(--border);
   border-radius: 8px;
-  color: white;
+  color: var(--text-main, #f8fafc);
   outline: none;
 }
 .toolbar select { width: auto; min-width: 170px; }
-.toolbar select option { color: #0f172a; }
 .toolbar input:focus, .toolbar select:focus { border-color: var(--primary); }
 .toolbar-info { color: var(--text-muted); font-size: 0.85rem; margin-left: auto; }
 
@@ -128,7 +127,7 @@ select:disabled, input:disabled { opacity: 0.6; cursor: wait; }
    dropdown nonaktif, state error, navigasi mobile bottom tab bar.
    ========================================================================== */
 
-.skeleton-dark { --sk-tone: rgba(148, 163, 184, 0.18); --sk-highlight: rgba(226, 232, 240, 0.32); }
+.skeleton-dark { --sk-tone: var(--skeleton-base, rgba(148, 163, 184, 0.18)); --sk-highlight: var(--skeleton-highlight, rgba(226, 232, 240, 0.32)); }
 
 .sk {
   display: block;
@@ -186,7 +185,6 @@ tr.skeleton-row:hover { background: transparent; }
 .input-group select:disabled, .input-group input:disabled { opacity: 0.6; cursor: not-allowed; border-style: dashed; }
 .field-hint { display: flex; align-items: center; gap: 0.4rem; margin-top: 0.4rem; font-size: 0.8rem; color: var(--text-muted); }
 .field-hint .btn-spinner { width: 12px; height: 12px; }
-select option { color: #0f172a; }
 
 /* State error admin di dalam kartu tabel */
 .admin-state {
@@ -256,3 +254,92 @@ select option { color: #0f172a; }
 }
 
 [hidden] { display: none !important; }
+
+/* Mobile header actions wrapper */
+.m-header-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.m-icon-btn.m-theme-btn {
+  min-width: 44px;
+  min-height: 44px;
+  background: rgba(148, 163, 184, 0.16);
+  color: var(--text-main);
+  border: 1px solid var(--border);
+}
+
+/* Light mode overrides for skeleton, error banner, 3 status badges, & mobile nav */
+html[data-theme="light"] {
+  --skeleton-base: #e2e8f0;
+  --skeleton-highlight: #f1f5f9;
+}
+
+html[data-theme="light"] .skeleton-dark {
+  --sk-tone: #e2e8f0;
+  --sk-highlight: #f1f5f9;
+}
+
+html[data-theme="light"] .error-banner {
+  background: #fef2f2;
+  border-color: #fca5a5;
+  color: #991b1b;
+}
+
+html[data-theme="light"] .admin-state .state-icon {
+  background: #fef2f2;
+  color: #dc2626;
+}
+
+/* Badge 3 status di Light Mode (WCAG 2.1 AA) */
+html[data-theme="light"] .status-badge.status-diterima {
+  background: #dbeafe;
+  color: #1e40af;
+  border: 1px solid #93c5fd;
+}
+
+html[data-theme="light"] .status-badge.status-diproses {
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid #fcd34d;
+}
+
+html[data-theme="light"] .status-badge.status-selesai {
+  background: #d1fae5;
+  color: #065f46;
+  border: 1px solid #6ee7b7;
+}
+
+@media (max-width: 768px) {
+  html[data-theme="light"] .m-header {
+    background: rgba(255, 255, 255, 0.96);
+    border-bottom-color: #e2e8f0;
+  }
+
+  html[data-theme="light"] .m-tabbar {
+    background: rgba(255, 255, 255, 0.98);
+    border-top-color: #e2e8f0;
+  }
+
+  html[data-theme="light"] .m-tab {
+    color: #475569;
+  }
+
+  html[data-theme="light"] .m-tab.active {
+    background: #eff6ff;
+    color: #1d4ed8;
+  }
+
+  html[data-theme="light"] .m-icon-btn.m-theme-btn {
+    background: #f8fafc;
+    color: #0f172a;
+    border-color: #cbd5e1;
+  }
+
+  html[data-theme="light"] .m-icon-btn.danger {
+    background: #fef2f2;
+    color: #dc2626;
+    border: 1px solid #fecaca;
+  }
+}

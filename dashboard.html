@@ -6,6 +6,16 @@
     <title>Dashboard - Ayik Loundrey</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <script>
+      (function () {
+        try {
+          var t = localStorage.getItem('ayik_admin_theme') === 'light' ? 'light' : 'dark';
+          document.documentElement.setAttribute('data-theme', t);
+        } catch (e) {
+          document.documentElement.setAttribute('data-theme', 'dark');
+        }
+      })();
+    </script>
     <link rel="stylesheet" href="css/style.css">
     <link rel="stylesheet" href="css/skeleton.css">
     <script src="https://unpkg.com/lucide@1.96.0"></script>
@@ -17,7 +27,10 @@
     <!-- Navigasi mobile (DESIGN_SPEC §7): header + bottom tab bar, tampil hanya <=768px -->
     <header class="m-header">
         <a href="dashboard.html" class="brand">Ayik Loundrey</a>
-        <button type="button" class="m-icon-btn danger" data-action="logout" aria-label="Logout"><i data-lucide="log-out" aria-hidden="true"></i></button>
+        <div class="m-header-actions">
+            <button type="button" class="m-icon-btn m-theme-btn" data-theme-toggle aria-pressed="false" aria-label="Ganti ke mode terang"><i data-lucide="sun" aria-hidden="true"></i></button>
+            <button type="button" class="m-icon-btn danger" data-action="logout" aria-label="Logout"><i data-lucide="log-out" aria-hidden="true"></i></button>
+        </div>
     </header>
     <nav class="m-tabbar" aria-label="Navigasi admin">
         <a href="dashboard.html" class="m-tab active" aria-current="page"><i data-lucide="layout-dashboard" aria-hidden="true"></i><span>Dashboard</span></a>
@@ -36,7 +49,13 @@
                 <li class="nav-item"><a href="layanan.html" class="nav-link"><i data-lucide="layers"></i> Master Layanan</a></li>
                 <li class="nav-item"><a href="paket.html" class="nav-link"><i data-lucide="package"></i> Master Paket</a></li>
             </ul>
-            <button type="button" data-action="logout" class="btn btn-danger" style="margin-top: auto"><i data-lucide="log-out"></i> Keluar</button>
+            <div class="sidebar-footer">
+                <button type="button" class="theme-toggle-btn sidebar-theme-btn" data-theme-toggle aria-pressed="false" aria-label="Ganti ke mode terang">
+                    <i data-lucide="sun" aria-hidden="true"></i>
+                    <span class="theme-toggle-label">Mode Terang</span>
+                </button>
+                <button type="button" data-action="logout" class="btn btn-danger"><i data-lucide="log-out"></i> Keluar</button>
+            </div>
         </aside>
 
         <!-- Main Content -->
