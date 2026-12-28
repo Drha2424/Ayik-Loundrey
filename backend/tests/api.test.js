@@ -18,6 +18,8 @@ const ROOT = path.resolve(__dirname, '../..');
 const { default: app } = await import('../index.js');
 const { default: prisma } = await import('../configs/prisma.config.js');
 const { loginRateLimiter } = await import('../middlewares/rate-limit.middleware.js');
+const { DEFAULT_WHATSAPP_NUMBER, normalizeWhatsappNumber, parseWhatsappBody } = await import('../validations/data.validation.js');
+const { computeBootstrapETag } = await import('../controllers/bootstrap.controller.js');
 
 let server;
 let base;
@@ -44,9 +46,11 @@ const paket = [
   { id_paket: 2, nama_paket: 'Express', durasi_jam: 24, biaya_tambahan: 3000 }
 ];
 let orders;
+let appSettings;
 let adminHash;
 
 function resetData() {
+  appSettings = new Map([['whatsapp_number', '6281238704800']]);
   orders = [
     { id_orderan: 1, nama_pelanggan: 'Budi', berat_laundry: 2, id_layanan: 1, id_paket: 1, status: 'Diproses', waktu_masuk: new Date('2026-12-01T00:00:00Z'), estimasi_selesai: new Date('2026-12-04T00:00:00Z'), total_harga: 14000 },
     { id_orderan: 2, nama_pelanggan: 'Sari', berat_laundry: 3, id_layanan: 1, id_paket: 2, status: 'Siap_Diambil', waktu_masuk: new Date('2026-12-03T00:00:00Z'), estimasi_selesai: new Date('2026-12-04T00:00:00Z'), total_harga: 30000 }
@@ -57,6 +61,15 @@ resetData();
 const withRel = (o) => ({ ...o, layanan: layanan.find((l) => l.id_layanan === o.id_layanan), paket: paket.find((p) => p.id_paket === o.id_paket) });
 const calls = { orderanFindMany: [] };
 
+prisma.appSetting.findUnique = async ({ where }) => {
+  const val = appSettings.get(where.key);
+  return val !== undefined ? { key: where.key, value: val, updated_at: new Date() } : null;
+};
+prisma.appSetting.upsert = async ({ where, update, create }) => {
+  const nextVal = appSettings.has(where.key) ? update.value : create.value;
+  appSettings.set(where.key, nextVal);
+  return { key: where.key, value: nextVal, updated_at: new Date() };
+};
 prisma.paket.findMany = async () => paket;
 prisma.layanan.findMany = async () => layanan;
 prisma.paket.findUnique = async ({ where }) => paket.find((p) => p.id_paket === where.id_paket) ?? null;
@@ -121,7 +134,7 @@ test('GET /api/bootstrap returns paket, layanan, orderan (newest first, with rel
   const { res, json } = await jsonReq('GET', '/api/bootstrap');
   assert.equal(res.status, 200);
   assert.equal(json.status, 'success');
-  assert.deepEqual(Object.keys(json.data).sort(), ['layanan', 'orderan', 'paket']);
+  assert.deepEqual(Object.keys(json.data).sort(), ['layanan', 'orderan', 'paket', 'whatsapp_number']);
   assert.equal(json.data.paket.length, 2);
   assert.equal(json.data.layanan.length, 2);
   assert.equal(json.data.orderan[0].id_orderan, 2);
@@ -492,7 +505,7 @@ test('GET /api/bootstrap ETag is deterministic SHA-1 of data and If-None-Match r
   assert.ok(etag, 'ETag header missing');
   const json = await first.json();
   const expected = '"' + crypto.createHash('sha1')
-    .update(JSON.stringify({ paket: json.data.paket, layanan: json.data.layanan, orderan: json.data.orderan }))
+    .update(JSON.stringify({ paket: json.data.paket, layanan: json.data.layanan, orderan: json.data.orderan, whatsapp_number: json.data.whatsapp_number }))
     .digest('hex') + '"';
   assert.equal(etag, expected);
 
@@ -755,4 +768,81 @@ test('static: public Cek Pesanan summary strip is an interactive 1-click 3-statu
   assert.ok(appJs.includes('searchFilteredOrders()'));
   assert.ok(appJs.includes("els.orderanSummary.classList.toggle('has-filter'"));
   assert.ok(appJs.includes("state.statusFilter = state.statusFilter === picked ? '' : picked;"));
+});
+
+test('normalizeWhatsappNumber: normalizes Indonesian formats to 628... and rejects invalid inputs', () => {
+  assert.equal(DEFAULT_WHATSAPP_NUMBER, '6281238704800');
+  assert.equal(normalizeWhatsappNumber('081238704800'), '6281238704800');
+  assert.equal(normalizeWhatsappNumber('+62 812-3870-4800'), '6281238704800');
+  assert.equal(normalizeWhatsappNumber('(62) 812.3870.4800'), '6281238704800');
+  assert.equal(normalizeWhatsappNumber('6281238704800'), '6281238704800');
+  assert.equal(parseWhatsappBody({ whatsapp_number: '0812-3456-7890' }).whatsapp_number, '6281234567890');
+
+  assert.throws(() => normalizeWhatsappNumber(''), /wajib diisi/i);
+  assert.throws(() => normalizeWhatsappNumber('0812345'), /10 sampai 15 digit/i);
+  assert.throws(() => normalizeWhatsappNumber('62812345678901234'), /10 sampai 15 digit/i);
+  assert.throws(() => normalizeWhatsappNumber('12345678901'), /nomor Indonesia/i);
+  assert.throws(() => normalizeWhatsappNumber('0812abc45678'), /hanya boleh berisi/i);
+  assert.throws(() => parseWhatsappBody({}), /wajib diisi/i);
+});
+
+test('bootstrap ETag changes when whatsapp_number changes', () => {
+  const base = { paket: [], layanan: [], orderan: [], whatsapp_number: '6281238704800' };
+  const changed = { paket: [], layanan: [], orderan: [], whatsapp_number: '6289999999999' };
+  assert.notEqual(computeBootstrapETag(base), computeBootstrapETag(changed));
+});
+
+test('static: PR #7 wires Prisma AppSetting, /api/settings/whatsapp, public WA links (plain), and admin dashboard card', () => {
+  const schema = readRoot('backend/prisma/schema.prisma');
+  const idxRoute = readRoot('backend/routes/index.route.js');
+  const settingsRoute = readRoot('backend/routes/settings.route.js');
+  const bootCtrl = readRoot('backend/controllers/bootstrap.controller.js');
+  const pubHtml = readRoot('tampilan-public/index.html');
+  const pubApp = readRoot('tampilan-public/app.js');
+  const pubCss = readRoot('tampilan-public/desktop-public.css');
+  const dashHtml = readRoot('dashboard.html');
+  const adminCss = readRoot('css/style.css');
+
+  assert.ok(schema.includes('model AppSetting') && schema.includes('@@map("app_setting")'));
+  assert.ok(idxRoute.includes("router.use('/settings', settingsRoute)"));
+  assert.ok(settingsRoute.includes("router.get('/whatsapp'") && settingsRoute.includes("router.put('/whatsapp', verifyToken"));
+  assert.ok(bootCtrl.includes('readWhatsappNumber') && bootCtrl.includes('whatsapp_number'));
+
+  assert.ok(pubHtml.includes('class="topbar-wa"') && pubHtml.includes('class="btn-wa"'));
+  assert.ok(pubHtml.includes('data-wa-link') && pubHtml.includes('https://wa.me/6281238704800'));
+  assert.ok(!pubHtml.includes('wa.me/6281238704800?text='), 'WA link must be plain with no prefilled message');
+  assert.ok(pubApp.includes('renderWhatsappLinks') && pubApp.includes('data.whatsapp_number'));
+  assert.ok(pubCss.includes('.topbar-wa') && pubCss.includes('.btn-wa') && pubCss.includes('.map-actions'));
+
+  assert.ok(dashHtml.includes('id="wa-settings-form"') && dashHtml.includes("/settings/whatsapp"));
+  assert.ok(dashHtml.includes("invalidateAfterMutation('settings')"));
+  assert.ok(dashHtml.includes('id="wa-test-link"'));
+  assert.ok(adminCss.includes('.wa-settings-card') || adminCss.includes('.wa-settings-head'));
+  assert.ok(adminCss.includes('html[data-theme="light"] .wa-current-badge'));
+});
+
+test('GET/PUT /api/settings/whatsapp: public read, auth-guarded normalized update, reflected in /api/bootstrap & ETag', async () => {
+  const getRes = await fetch(base + '/api/settings/whatsapp');
+  assert.equal(getRes.status, 200);
+  const getJson = await getRes.json();
+  assert.equal(getJson.data.whatsapp_number, '6281238704800');
+
+  const unauth = await jsonReq('PUT', '/api/settings/whatsapp', { whatsapp_number: '081299998888' });
+  assert.equal(unauth.res.status, 403);
+
+  const bootBefore = await fetch(base + '/api/bootstrap');
+  const etagBefore = bootBefore.headers.get('etag');
+
+  const t = await getToken();
+  const bad = await jsonReq('PUT', '/api/settings/whatsapp', { whatsapp_number: '08123' }, { Authorization: 'Bearer ' + t });
+  assert.equal(bad.res.status, 400);
+
+  const ok = await jsonReq('PUT', '/api/settings/whatsapp', { whatsapp_number: '+62 812-9999-8888' }, { Authorization: 'Bearer ' + t });
+  assert.equal(ok.res.status, 200);
+  assert.equal(ok.json.data.whatsapp_number, '6281299998888');
+
+  const bootAfter = await fetch(base + '/api/bootstrap');
+  const bootAfterJson = await bootAfter.json();
+  assert.equal(bootAfterJson.data.whatsapp_number, '6281299998888');
+  assert.notEqual(bootAfter.headers.get('etag'), etagBefore);
 });

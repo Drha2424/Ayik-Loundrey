@@ -62,6 +62,40 @@
 .order-summary.skeleton .sum-pill { background: #f1f5f9; color: transparent; border-color: transparent; pointer-events: none; }
 .order-summary.skeleton .sum-pill svg { display: none; }
 
+
+/* ---------- Tombol Chat WhatsApp & Aksi Kartu Lokasi (PR #7) ---------- */
+.map-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  position: relative;
+  z-index: 2;
+}
+.btn-wa {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  width: 100%;
+  min-height: 44px;
+  padding: 0.72rem 0.9rem;
+  border-radius: 12px;
+  background: #15803d;
+  color: #ffffff;
+  font-weight: 600;
+  font-size: 0.88rem;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, transform 0.1s ease;
+}
+.btn-wa:hover { background: #166534; }
+.btn-wa:focus-visible { outline: 2px solid #15803d; outline-offset: 2px; }
+.map-actions .btn-map {
+  padding: 0.72rem 0.9rem;
+  font-size: 0.88rem;
+  white-space: nowrap;
+}
+
 /* Badge jumlah orderan (sudah ada sejak v1) */
 .order-count-badge {
   display: inline-flex; align-items: center; justify-content: center;
@@ -129,6 +163,8 @@
   }
   .order-summary { gap: 6px; padding: 0 1.25rem; }
   .sum-pill { font-size: 0.72rem; padding: 4px 5px; gap: 4px; }
+  .map-actions { gap: 8px; }
+  .btn-wa, .map-actions .btn-map { font-size: 0.8rem; padding: 0.65rem 0.5rem; gap: 0.35rem; }
 }
 
 
@@ -240,6 +276,16 @@
   }
   .topbar-maps svg { width: 15px; height: 15px; }
   .topbar-maps:hover { background: #dbeafe; }
+  .topbar-wa {
+    display: inline-flex; align-items: center; gap: 7px;
+    height: 36px; padding: 0 14px; border-radius: 99px;
+    background: #15803d; color: #ffffff;
+    font-size: 0.8rem; font-weight: 700; text-decoration: none; white-space: nowrap;
+    transition: background-color 0.15s ease;
+  }
+  .topbar-wa svg { width: 15px; height: 15px; }
+  .topbar-wa:hover { background: #166534; }
+  .topbar-wa:focus-visible { outline: 3px solid rgba(21, 128, 61, 0.4); outline-offset: 2px; }
   .topbar-maps:focus-visible, .btn-map:focus-visible { outline: 3px solid rgba(37, 99, 235, 0.4); outline-offset: 2px; }
 
   .desktop-footer {
@@ -362,7 +408,9 @@
   .map-info h4 { margin: 0; font-size: 0.82rem; white-space: nowrap; color: #1d4ed8; }
   .map-info h4 svg, .map-info h4 i { color: #1d4ed8; }
   .map-info p { margin: 0; font-size: 0.8rem; color: #1e293b; }
-  .btn-map { width: auto; padding: 0.6rem 1.1rem; min-height: 40px; white-space: nowrap; background: #2563eb; }
+  .map-actions { display: inline-flex; align-items: center; gap: 8px; }
+  .btn-wa { width: auto; padding: 0.58rem 0.95rem; min-height: 40px; font-size: 0.82rem; }
+  .btn-map, .map-actions .btn-map { width: auto; padding: 0.58rem 0.95rem; min-height: 40px; font-size: 0.82rem; white-space: nowrap; background: #2563eb; }
   .map-bg { width: 96px !important; height: 96px !important; right: -14px; bottom: -22px; }
 
   /* ---------- Panel Cek Pesanan ---------- */
@@ -456,6 +504,9 @@
 
 /* Desktop sempit 1024–1199px */
 @media (min-width: 1024px) and (max-width: 1199.98px) {
+  .topbar-status { display: none; }
+  .map-actions { flex-direction: column; align-items: stretch; gap: 6px; }
+  .btn-wa, .map-actions .btn-map { min-height: 34px; padding: 0.42rem 0.8rem; font-size: 0.78rem; }
   .hero-card { padding: 16px 18px; gap: 14px; }
   .hero-sub { font-size: 0.8rem; }
   /* Lokasi tetap horizontal (tombol di kanan) agar strip tidak jadi tinggi & menabrak Layanan */

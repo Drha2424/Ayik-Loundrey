@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import prisma from '../configs/prisma.config.js';
 import { serializeOrderan } from '../utils/order-status.js';
+import { readWhatsappNumber } from './settings.controller.js';
 
 /** ETag deterministik (SHA-1) dari payload data saja, tanpa generated_at. */
 export function computeBootstrapETag(data) {
@@ -22,16 +23,17 @@ export function etagMatches(ifNoneMatch, etag) {
 /** GET /api/bootstrap: paket, layanan, orderan dalam satu request (menghindari 3x cold start). */
 export const getBootstrap = async (req, res, next) => {
   try {
-    const [paket, layanan, orderan] = await Promise.all([
+    const [paket, layanan, orderan, whatsapp_number] = await Promise.all([
       prisma.paket.findMany({ orderBy: { id_paket: 'asc' } }),
       prisma.layanan.findMany({ orderBy: { id_layanan: 'asc' } }),
       prisma.orderan.findMany({
         include: { layanan: true, paket: true },
         orderBy: [{ waktu_masuk: 'desc' }, { id_orderan: 'desc' }]
-      })
+      }),
+      readWhatsappNumber()
     ]);
 
-    const data = { paket, layanan, orderan: orderan.map(serializeOrderan) };
+    const data = { paket, layanan, orderan: orderan.map(serializeOrderan), whatsapp_number };
     const etag = computeBootstrapETag(data);
     res.set('ETag', etag);
 
